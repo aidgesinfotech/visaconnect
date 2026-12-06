@@ -99,7 +99,7 @@ export default function HowToDownloadPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24 md:pb-16">
+    <div className="min-h-screen bg-[#f6f9ff] pb-24 md:pb-16">
       {/* Top Breadcrumb */}
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-[15px] py-3 md:px-[30px]">
@@ -197,7 +197,7 @@ export default function HowToDownloadPage() {
 
               <button
                 onClick={handleTriggerInstall}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3.5 text-xs font-extrabold text-slate-950 shadow-lg transition hover:bg-emerald-400 cursor-pointer"
+                className="btn-brand-orange mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-xs shadow-lg cursor-pointer"
               >
                 <Download className="h-4 w-4" />
                 <span>{guide.primaryBtn}</span>
@@ -245,7 +245,7 @@ export default function HowToDownloadPage() {
         </div>
 
         {/* APP CAPABILITIES */}
-        <div className="mt-14 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
+        <div className="mt-10 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:mt-14 sm:rounded-3xl sm:p-10">
           <div className="grid items-center gap-8 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <span className="text-xs font-bold uppercase tracking-widest text-amber-600">
@@ -303,7 +303,7 @@ export default function HowToDownloadPage() {
                       <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-amber-400">
                         <Globe2 className="h-4 w-4" />
                       </div>
-                      <span className="text-xs font-extrabold">VisaConnect App</span>
+                      <span className="text-xs font-extrabold">VISAIGO App</span>
                     </div>
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold text-emerald-800">
                       <BadgeCheck className="h-3 w-3" /> Verified
@@ -332,10 +332,10 @@ export default function HowToDownloadPage() {
                       <span>→</span>
                     </Link>
                     <Link
-                      to="/agent"
+                      to="/assistant"
                       className="flex items-center justify-between rounded-xl bg-amber-100 px-3 py-2 text-[11px] font-bold text-amber-950 hover:bg-amber-200"
                     >
-                      <span>Open Agent Lead Inbox</span>
+                      <span>Ask AI Visa Assistant</span>
                       <span>→</span>
                     </Link>
                   </div>

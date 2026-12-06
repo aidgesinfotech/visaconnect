@@ -40,47 +40,47 @@ export default function PassportPreviewCard({
         )}
       </div>
 
-      <div className="mt-4 flex gap-4">
+      <div className="mt-4 flex min-w-0 items-start gap-3 sm:gap-4">
         {/* Photo placeholder */}
-        <div className="flex h-24 w-20 shrink-0 flex-col items-center justify-center rounded-xl border border-white/15 bg-white/5 text-center">
-          <ShieldCheck className="h-7 w-7 text-amber-300/80" />
-          <span className="mt-1 text-[9px] uppercase tracking-wider text-slate-400">
+        <div className="flex h-20 w-16 shrink-0 flex-col items-center justify-center rounded-xl border border-white/15 bg-white/5 text-center sm:h-24 sm:w-20">
+          <ShieldCheck className="h-6 w-6 text-amber-300/80 sm:h-7 sm:w-7" />
+          <span className="mt-1 text-[8px] uppercase tracking-wider text-slate-400 sm:text-[9px]">
             Biometric
           </span>
         </div>
 
-        <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-2 text-xs">
-          <div className="col-span-2">
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-2.5 gap-y-2 text-xs sm:gap-x-3">
+          <div className="col-span-2 min-w-0">
             <p className="text-[10px] uppercase tracking-wider text-slate-400">Full Name</p>
-            <p className="font-mono text-sm font-bold tracking-wide text-white">
+            <p className="truncate font-mono text-sm font-bold tracking-wide text-white">
               {(fullName || 'SAMPLE TRAVELER').toUpperCase()}
             </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-wider text-slate-400">Passport No.</p>
-            <p className="font-mono font-semibold text-amber-300">
+            <p className="truncate font-mono font-semibold text-amber-300">
               {(passportNumber || 'DEMO000000').toUpperCase()}
             </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-wider text-slate-400">Nationality</p>
-            <p className="font-mono font-semibold text-white">
+            <p className="truncate font-mono font-semibold text-white">
               {(nationality || 'USA').toUpperCase()}
             </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-wider text-slate-400">Date of Birth</p>
-            <p className="font-mono text-slate-200">{dob || '1996-05-14'}</p>
+            <p className="truncate font-mono text-slate-200">{dob || '1996-05-14'}</p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-wider text-slate-400">Expiry Date</p>
-            <p className="font-mono text-slate-200">{expiry || '2031-08-22'}</p>
+            <p className="truncate font-mono text-slate-200">{expiry || '2031-08-22'}</p>
           </div>
         </div>
       </div>
 
       {/* MRZ Strip */}
-      <div className="mt-4 rounded-lg bg-black/35 px-3 py-2 font-mono text-[10px] tracking-[0.14em] text-slate-400">
+      <div className="mt-4 overflow-hidden break-all rounded-lg bg-black/35 px-3 py-2 font-mono text-[9px] leading-relaxed tracking-[0.08em] text-slate-400 sm:text-[10px] sm:tracking-[0.14em]">
         P&lt;DEMO&lt;&lt;{(fullName || 'TRAVELER').replace(/\s+/g, '<').toUpperCase()}
         &lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
         <br />

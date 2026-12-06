@@ -106,7 +106,7 @@ export default function WhatsAppModal() {
         {/* Context Banner */}
         <div className="flex items-center justify-between border-b border-emerald-100 bg-emerald-50 px-5 py-2.5 text-xs text-emerald-900">
           <span>
-            <strong>VisaConnect Bridge:</strong> {country?.flag} {country?.name} — {packageTitle}
+            <strong>VISAIGO Bridge:</strong> {country?.flag} {country?.name} — {packageTitle}
           </span>
           <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
             Passport Verified

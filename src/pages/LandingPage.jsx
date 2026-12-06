@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
   BadgeCheck,
+  Bot,
   Briefcase,
   Building2,
   Calculator,
@@ -22,6 +23,7 @@ import {
   Layers,
   Lock,
   Mail,
+  MapPin,
   MessageCircle,
   Plane,
   QrCode,
@@ -30,6 +32,7 @@ import {
   Search,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Star,
   Upload,
   UserCheck,
@@ -42,34 +45,73 @@ import {
   VISA_CATEGORIES_DETAIL,
 } from '../data/visaExtras';
 
+const HERO_SLIDES = [
+  {
+    image: '/images/visa-hero.jpg',
+    tag: 'GLOBAL IMMIGRATION DESK',
+    title: 'Your Global Visa Journey',
+    highlight: 'Starts With Clarity.',
+    city: '12 Jurisdictions',
+    country: 'Worldwide Coverage',
+  },
+  {
+    image: '/images/dest-uk.jpg',
+    tag: 'UNITED KINGDOM PATHWAYS',
+    title: 'Work, Study & Settle',
+    highlight: 'in London.',
+    city: 'London',
+    country: 'United Kingdom',
+  },
+  {
+    image: '/images/dest-canada.jpg',
+    tag: 'CANADA EXPRESS ENTRY & SDS',
+    title: 'Explore New Opportunities',
+    highlight: 'in Canada.',
+    city: 'Toronto',
+    country: 'Canada',
+  },
+  {
+    image: '/images/dest-australia.jpg',
+    tag: 'AUSTRALIA SKILLED MIGRATION',
+    title: 'Your Next Global Chapter',
+    highlight: 'in Sydney.',
+    city: 'Sydney',
+    country: 'Australia',
+  },
+];
+
 const FAQS = [
   {
-    q: 'How is VisaConnect different from a regular travel agency?',
-    a: 'VisaConnect focuses strictly on compliant visa filing, passport pre-verification, financial & academic document audits, and regulated immigration advisory—not holiday tour bookings. Every country page lists real visa categories, document checklists, and licensed specialists.',
+    q: 'How does VISAIGO differ from a standard travel agency?',
+    a: 'VISAIGO focuses strictly on compliant visa preparation, passport MRZ pre-verification, financial & academic document audits, AI visa Q&A, and licensed immigration advisory across 12 destinations—never generic tour packages.',
   },
   {
     q: 'What happens after I upload and verify my passport in the Customer Portal?',
-    a: 'Once your passport passes verification (either instantly via our Demo Passport check or via Admin review), your Verified Traveler badge unlocks detailed country visa pathways and attaches automatically when you message a specialist on WhatsApp.',
+    a: 'Once your passport passes verification (instantly via Demo Check or Admin approval), your Verified Traveler badge unlocks detailed country packages, 24-hour Country Access, and pre-filled WhatsApp outreach to your assigned specialist.',
   },
   {
-    q: 'How do Immigration Agents get listed and connect with clients?',
-    a: 'Consultants sign in to the Agent Portal, upload their regulatory license (RCIC, OISC, MARA, etc.) and business registration, pass Admin KYC verification, activate a Partner Subscription Plan, and immediately unlock passport-verified client leads with 1-click WhatsApp outreach.',
+    q: 'How do Agents register, subscribe, and receive client leads?',
+    a: 'Consultants create an account in the Agent Portal, upload their regulatory license (RCIC, OISC, MARA, etc.) and business documents, pass Admin KYC verification, activate a Partner Subscription Plan, and connect directly with passport-verified clients on WhatsApp.',
   },
   {
-    q: 'Can I manage approvals and pricing from the Admin Console?',
-    a: 'Yes. The Admin Console gives full operational control to inspect customer passports, approve or reject agent KYC documents, track subscription MRR, adjust country starting package fees, and audit every WhatsApp connection log.',
+    q: 'Does VISAIGO include an AI Immigration Assistant?',
+    a: 'Yes! Visit the AI Assistant page (or click the AI button) for instant answers on Tourist, Student, Work, and Residency visas—with English & Hindi voice support.',
   },
   {
-    q: 'Is there a mobile app for Android and iPhone?',
-    a: 'Yes! VisaConnect works as an installable mobile web app and companion app on Android, iOS, and Desktop. Visit our How to Download page for step-by-step installation instructions.',
+    q: 'Is there a mobile app and full Admin Console included?',
+    a: 'Yes. Mobile visitors get an app-like floating bottom dock plus a full How to Download guide for Android, iOS, and Desktop, while Admins get a dedicated 100% full-width Operations & Reports Console.',
   },
 ];
 
 export default function LandingPage() {
-  const { countries, agents, initiateWhatsAppConnection, showToast } = useDemo();
+  const { countries, showToast } = useDemo();
   const navigate = useNavigate();
+  const advisorTrackRef = useRef(null);
 
-  // Hero & directory search
+  // Hero slider
+  const [heroSlide, setHeroSlide] = useState(0);
+
+  // Quick finder & directory search
   const [finderCountry, setFinderCountry] = useState('canada');
   const [finderCategory, setFinderCategory] = useState('Student');
   const [searchQuery, setSearchQuery] = useState('');
@@ -96,6 +138,14 @@ export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState(0);
   const [checklistEmail, setChecklistEmail] = useState('');
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHeroSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, []);
+
+  const currentSlide = HERO_SLIDES[heroSlide];
   const regions = ['All', 'Europe', 'North America', 'Oceania', 'Middle East', 'Asia'];
 
   const filteredCountries = countries.filter((c) => {
@@ -128,249 +178,276 @@ export default function LandingPage() {
   const handleChecklistRequest = (e) => {
     e.preventDefault();
     if (!checklistEmail.trim()) return;
-    showToast(`Sent 2026 Embassy Document Checklist to ${checklistEmail}`);
+    showToast(`Sent 2026 VISAIGO Document Checklist to ${checklistEmail}`);
     setChecklistEmail('');
   };
 
   return (
-    <div className="bg-[#f4f7fb] pb-16 md:pb-0">
-      {/* 1. EXECUTIVE VISA & IMMIGRATION HERO */}
-      <section className="bg-royal-navy relative overflow-hidden text-white">
-        <img
-          src="/images/visa-hero.jpg"
-          alt="International departure lounge and traveler with mobile"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-30"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#071126] via-[#0B1E42]/90 to-[#112A5A]/55" />
+    <div className="bg-white pb-16 md:pb-0">
+      {/* 1. STORSEE-STYLE CENTERED EDITORIAL HERO WITH ARCHITECTURAL GRID & AMBIENT GLOWS */}
+      <section className="relative overflow-hidden border-b border-[#e7e8ec] bg-white">
+        <div className="lp-grid-bg" />
+        <div className="lp-glow-blue -top-36 left-1/2 h-[520px] w-[720px] -translate-x-1/2" />
+        <div className="lp-glow-orange right-[-120px] top-20 h-[420px] w-[420px]" />
 
-        <div className="relative mx-auto w-full max-w-[1440px] px-[15px] pb-16 pt-12 md:px-[30px] lg:pb-20 lg:pt-16">
-          <div className="grid items-center gap-12 lg:grid-cols-12">
-            {/* Left Copy */}
-            <div className="reveal-up lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-widest text-amber-300">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Licensed Visa Filing & Passport Readiness
-              </div>
+        <div className="relative mx-auto w-full max-w-[1440px] px-[15px] pb-10 pt-[100px] sm:pb-14 sm:pt-[118px] md:px-[30px] lg:pb-20 lg:pt-[134px]">
+          {/* Centered Hero Copy (Storsee Signature Layout) */}
+          <div className="reveal-up mx-auto max-w-4xl text-center">
+            <div className="inline-flex max-w-full items-center gap-2 rounded-xl border border-[#d6e4ff] bg-[#eaf1ff] px-3 py-1.5 text-[11px] text-[#0847BA] sm:px-3.5 sm:text-xs">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#FE9203]" />
+              <span className="truncate">{currentSlide.tag} • 12 Countries • Direct WhatsApp</span>
+            </div>
 
-              <h1 className="mt-5 text-3xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">
-                Navigate Global Visas With{' '}
-                <span className="font-editorial italic text-amber-400">
-                  Verified Specialists.
-                </span>
-              </h1>
+            <h1 className="mt-5 text-[1.95rem] leading-[1.06] tracking-[-0.03em] text-[#0a0a0b] sm:mt-6 sm:text-5xl lg:text-[4rem]">
+              {currentSlide.title}{' '}
+              <span className="text-[#0847BA]">{currentSlide.highlight}</span>
+            </h1>
 
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
-                Pre-verify your passport, audit embassy document checklists across 12 immigration jurisdictions, and connect directly on WhatsApp with RCIC, OISC, and MARA-licensed visa advisors.
-              </p>
+            <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#5d6270] sm:mt-5 sm:text-lg">
+              Verify your passport in minutes, compare transparent visa packages across 12 destinations, ask our AI Immigration Assistant, and connect directly with licensed country specialists.
+            </p>
 
-              {/* Interactive Pathway Finder */}
-              <form
-                onSubmit={handleQuickFinder}
-                className="mt-7 grid gap-2 rounded-2xl border border-white/15 bg-white/10 p-2.5 backdrop-blur-md sm:grid-cols-12"
+            {/* Primary Storsee-Style Action Buttons */}
+            <div className="mt-6 flex flex-col items-stretch justify-center gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+              <Link
+                to="/customer"
+                className="btn-brand-blue inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm sm:w-auto sm:px-6"
               >
-                <div className="sm:col-span-5">
-                  <label className="block px-2 text-[10px] font-bold uppercase tracking-wider text-slate-300">
-                    Target Country
+                <span>Register & Unlock Country</span>
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </Link>
+              <Link
+                to="/destinations"
+                className="btn-brand-orange inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm sm:w-auto sm:px-6"
+              >
+                <span>Explore 12 Countries</span>
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </Link>
+              <Link
+                to="/assistant"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#e7e8ec] bg-white px-5 py-3.5 text-sm text-[#0a0a0b] shadow-sm transition hover:bg-[#f6f7f9] sm:w-auto"
+              >
+                <Sparkles className="h-4 w-4 shrink-0 text-[#FE9203]" />
+                <span>AI Assistant</span>
+              </Link>
+            </div>
+
+            {/* Storsee Trust Micro-Row */}
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-[#5d6270]">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-[#0847BA]" /> Passport MRZ pre-check
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-[#FE9203]" /> Admin-approved specialists
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Instant WhatsApp handoff
+              </span>
+            </div>
+          </div>
+
+          {/* Wide Product & Destination Showcase Frame (Storsee-style Framed Visual) */}
+          <div className="storsee-card mt-12 overflow-hidden rounded-3xl p-3 sm:p-5">
+            {/* Top Interactive Quick Visa Finder inside the Frame */}
+            <form
+              onSubmit={handleQuickFinder}
+              className="mb-4 grid gap-2.5 rounded-2xl border border-[#e7e8ec] bg-[#f6f7f9] p-3 lg:grid-cols-12"
+            >
+              <div className="flex items-center gap-2.5 lg:col-span-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0847BA] text-white">
+                  <Globe2 className="h-4 w-4 text-[#FE9203]" />
+                </span>
+                <div className="flex-1">
+                  <label className="block text-[10px] uppercase tracking-wider text-[#5d6270]">
+                    Target Destination
                   </label>
                   <select
                     value={finderCountry}
                     onChange={(e) => setFinderCountry(e.target.value)}
-                    className="mt-0.5 w-full rounded-xl bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white outline-none ring-1 ring-white/10"
+                    className="w-full bg-transparent text-xs text-[#0a0a0b] outline-none"
                   >
                     {countries.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.flag} {c.name}
+                        {c.flag} {c.name} ({c.city})
                       </option>
                     ))}
                   </select>
                 </div>
+              </div>
 
-                <div className="sm:col-span-4">
-                  <label className="block px-2 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+              <div className="flex items-center gap-2.5 border-[#e7e8ec] lg:col-span-4 lg:border-l lg:pl-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF6EA] text-[#FE9203]">
+                  <Layers className="h-4 w-4" />
+                </span>
+                <div className="flex-1">
+                  <label className="block text-[10px] uppercase tracking-wider text-[#5d6270]">
                     Visa Category
                   </label>
                   <select
                     value={finderCategory}
                     onChange={(e) => setFinderCategory(e.target.value)}
-                    className="mt-0.5 w-full rounded-xl bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white outline-none ring-1 ring-white/10"
+                    className="w-full bg-transparent text-xs text-[#0a0a0b] outline-none"
                   >
-                    <option value="Student">Student Visa</option>
+                    <option value="Student">Student & Academic Visa</option>
                     <option value="Work">Skilled Work Permit</option>
-                    <option value="Residency">PR / Golden Visa</option>
-                    <option value="Tourist">Business / Visitor</option>
+                    <option value="Residency">Permanent Residency / Golden</option>
+                    <option value="Tourist">Tourist & Business Visa</option>
                   </select>
                 </div>
+              </div>
 
-                <div className="flex items-end sm:col-span-3">
-                  <button
-                    type="submit"
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg transition hover:brightness-105 cursor-pointer"
-                  >
-                    <span>Check Visa</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </form>
-
-              {/* Direct 3-Portal Action Bar */}
-              <div className="mt-7 grid gap-3 sm:grid-cols-3">
+              <div className="flex items-center justify-end gap-2 lg:col-span-4">
                 <button
-                  onClick={() => navigate('/customer')}
-                  className="group flex items-center justify-between rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-left backdrop-blur-md transition hover:border-amber-400/60 hover:bg-white/15 cursor-pointer"
+                  type="submit"
+                  className="btn-brand-blue inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs lg:w-auto cursor-pointer"
                 >
-                  <div>
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
-                      <UserCheck className="h-3.5 w-3.5" /> Applicant Portal
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-slate-300">
-                      Passport → Country → WhatsApp
-                    </p>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-amber-300" />
-                </button>
-
-                <button
-                  onClick={() => navigate('/agent')}
-                  className="group flex items-center justify-between rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-left backdrop-blur-md transition hover:border-emerald-400/60 hover:bg-white/15 cursor-pointer"
-                >
-                  <div>
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-300">
-                      <Briefcase className="h-3.5 w-3.5" /> Agent Portal
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-slate-300">
-                      KYC Docs → Plan → Leads
-                    </p>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-300" />
-                </button>
-
-                <button
-                  onClick={() => navigate('/admin')}
-                  className="group flex items-center justify-between rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-left backdrop-blur-md transition hover:border-indigo-400/60 hover:bg-white/15 cursor-pointer"
-                >
-                  <div>
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-300">
-                      <ShieldCheck className="h-3.5 w-3.5" /> Admin Console
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-slate-300">
-                      Verify, Plans & Logs
-                    </p>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-300" />
+                  <span>Check Visa Pathway</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
-            </div>
+            </form>
 
-            {/* Right Interactive Visa Readiness Card (Non-tourist editorial card) */}
-            <div className="hidden lg:col-span-5 lg:block">
-              <div className="space-y-4">
-                <div className="animate-float-slow overflow-hidden rounded-3xl border border-white/15 bg-slate-900/90 p-5 shadow-2xl backdrop-blur-xl">
-                  <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
-                        Active Dossier Snapshot
-                      </span>
-                      <h3 className="text-base font-extrabold text-white">
-                        Passport & Embassy Pre-Audit
-                      </h3>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-400/30">
-                      <BadgeCheck className="h-3.5 w-3.5" /> 94.6% Accuracy
+            {/* Split Visual Slide + Floating Storsee Tags */}
+            <div className="grid gap-5 lg:grid-cols-12">
+              <div className="relative h-[280px] overflow-hidden rounded-2xl sm:h-[360px] lg:col-span-8">
+                <img
+                  src={currentSlide.image}
+                  alt={currentSlide.country}
+                  className="h-full w-full object-cover transition duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#062b73]/80 via-transparent to-transparent" />
+
+                {/* Floating Storsee-style White Photo Tag */}
+                <div className="absolute bottom-4 left-4 flex items-center gap-3 rounded-2xl bg-white p-2.5 pr-4 shadow-[0_12px_32px_rgba(10,10,11,0.16)]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0847BA] text-white">
+                    <MapPin className="h-4 w-4 text-[#FE9203]" />
+                  </span>
+                  <div>
+                    <p className="text-xs text-[#0a0a0b]">{currentSlide.city}</p>
+                    <p className="text-[11px] text-[#5d6270]">{currentSlide.country}</p>
+                  </div>
+                </div>
+
+                {/* Slide Controls */}
+                <div className="absolute bottom-4 right-4 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setHeroSlide(
+                        (prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length
+                      )
+                    }
+                    aria-label="Previous slide"
+                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 text-[#0a0a0b] shadow hover:bg-white cursor-pointer"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHeroSlide((prev) => (prev + 1) % HERO_SLIDES.length)}
+                    aria-label="Next slide"
+                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FE9203] text-white shadow hover:bg-[#e07e00] cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Customer Quick Action Stack */}
+              <div className="flex flex-col justify-between gap-3 lg:col-span-4">
+                <button
+                  onClick={() => navigate('/customer')}
+                  className="group flex flex-1 items-center justify-between rounded-2xl border border-[#d6e4ff] bg-[#eaf1ff]/70 p-4 text-left transition hover:border-[#0847BA] hover:bg-[#eaf1ff] cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0847BA] text-white">
+                      <UserCheck className="h-5 w-5" />
                     </span>
+                    <div>
+                      <p className="text-sm text-[#0847BA]">Customer Visa Portal</p>
+                      <p className="text-xs text-[#5d6270]">Select Country → ₹499 24h Pass</p>
+                    </div>
                   </div>
+                  <ArrowRight className="h-4 w-4 text-[#0847BA] transition group-hover:translate-x-0.5" />
+                </button>
 
-                  <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
-                    <div className="rounded-2xl bg-white/5 p-3">
-                      <span className="text-[10px] uppercase text-slate-400">
-                        Biometric MRZ
-                      </span>
-                      <p className="mt-1 font-bold text-emerald-300">✓ Pre-Screened</p>
-                    </div>
-                    <div className="rounded-2xl bg-white/5 p-3">
-                      <span className="text-[10px] uppercase text-slate-400">
-                        Financial Audit
-                      </span>
-                      <p className="mt-1 font-bold text-white">✓ 6-Mo Verified</p>
-                    </div>
-                    <div className="rounded-2xl bg-white/5 p-3">
-                      <span className="text-[10px] uppercase text-slate-400">
-                        Assigned Advisor
-                      </span>
-                      <p className="mt-1 font-bold text-amber-300">RCIC • OISC • MARA</p>
-                    </div>
-                    <div className="rounded-2xl bg-white/5 p-3">
-                      <span className="text-[10px] uppercase text-slate-400">
-                        Channel
-                      </span>
-                      <p className="mt-1 font-bold text-emerald-400">Direct WhatsApp</p>
+                <button
+                  onClick={() => navigate('/assistant')}
+                  className="group flex flex-1 items-center justify-between rounded-2xl border border-[#FFE1B8] bg-[#FFF6EA]/80 p-4 text-left transition hover:border-[#FE9203] hover:bg-[#FFF6EA] cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FE9203] text-white">
+                      <Bot className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p className="text-sm text-[#0a0a0b]">AI Visa Assistant</p>
+                      <p className="text-xs text-[#5d6270]">24/7 EN/HI Instant Answers</p>
                     </div>
                   </div>
+                  <ArrowRight className="h-4 w-4 text-[#FE9203] transition group-hover:translate-x-0.5" />
+                </button>
 
-                  <div className="mt-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
-                    <img
-                      src="/images/agent-1.jpg"
-                      alt="Sarah Thompson"
-                      className="h-11 w-11 rounded-full object-cover ring-2 ring-emerald-400"
-                    />
-                    <div className="flex-1">
-                      <p className="text-xs font-bold text-white">
-                        Sarah Thompson • RCIC-R709412
-                      </p>
-                      <p className="text-[11px] text-slate-300">
-                        Canada & US Visa Specialist • Avg reply 6 mins
-                      </p>
+                <button
+                  onClick={() => navigate('/destinations')}
+                  className="group flex flex-1 items-center justify-between rounded-2xl border border-[#e7e8ec] bg-[#f6f7f9] p-4 text-left transition hover:border-[#0a0a0b] hover:bg-white cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0a0a0b] text-white">
+                      <Globe2 className="h-5 w-5 text-[#FE9203]" />
+                    </span>
+                    <div>
+                      <p className="text-sm text-[#0a0a0b]">Compare 12 Countries</p>
+                      <p className="text-xs text-[#5d6270]">Checklists, Fees & Approval</p>
                     </div>
-                    <button
-                      onClick={() => navigate('/customer/country/canada')}
-                      className="rounded-xl bg-[#25D366] px-3 py-1.5 text-[11px] font-extrabold text-slate-950 hover:bg-[#20bd5a] cursor-pointer"
-                    >
-                      Consult
-                    </button>
                   </div>
-                </div>
-
-                {/* Live KPI mini strip */}
-                <div className="grid grid-cols-3 gap-3 rounded-2xl border border-white/15 bg-white/95 p-4 text-slate-900 shadow-xl">
-                  <div>
-                    <p className="text-xl font-extrabold text-slate-900">48,200+</p>
-                    <p className="text-[11px] text-slate-500">Visa Files Audited</p>
-                  </div>
-                  <div className="border-x border-slate-200 px-3">
-                    <p className="text-xl font-extrabold text-emerald-700">94.6%</p>
-                    <p className="text-[11px] text-slate-500">Approval Readiness</p>
-                  </div>
-                  <div>
-                    <p className="text-xl font-extrabold text-amber-600">4.9 / 5</p>
-                    <p className="text-[11px] text-slate-500">Verified Reviews</p>
-                  </div>
-                </div>
+                  <ArrowRight className="h-4 w-4 text-[#0a0a0b] transition group-hover:translate-x-0.5" />
+                </button>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. REGULATORY & TRUST STRIP */}
-      <section className="border-b border-slate-200 bg-white py-5">
+      {/* 2. STORSEE-STYLE INFINITE MARQUEE TICKER STRIP */}
+      <section className="border-b border-[#e7e8ec] bg-[#f6f7f9] py-4">
+        <div className="lp-marquee mx-auto w-full max-w-[1440px]">
+          <div className="lp-marquee__track items-center gap-4">
+            {[...countries, ...countries].map((c, idx) => (
+              <Link
+                key={`${c.id}-${idx}`}
+                to={`/customer/country/${c.id}`}
+                className="inline-flex shrink-0 items-center gap-2.5 rounded-xl border border-[#e7e8ec] bg-white px-4 py-2 text-xs text-[#0a0a0b] shadow-xs transition hover:border-[#0847BA]"
+              >
+                <span className="text-base">{c.flag}</span>
+                <span>{c.name}</span>
+                <span className="rounded-lg bg-[#eaf1ff] px-2 py-0.5 text-[10px] text-[#0847BA]">
+                  {c.approvalRate}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. REGULATORY & TRUST STRIP */}
+      <section className="border-b border-[#e7e8ec] bg-white py-5">
         <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-3 px-[15px] sm:grid-cols-2 md:px-[30px] lg:grid-cols-5">
           {REGULATORY_STANDARDS.map((item, idx) => {
             const IconComp = [ShieldCheck, Landmark, Globe2, Lock, ScanLine][idx] || ShieldCheck;
             return (
               <div
                 key={item.code}
-                className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-gradient-to-br from-slate-50 to-blue-50/50 px-3.5 py-2.5"
+                className="flex items-center gap-3 rounded-2xl border border-[#e7e8ec] bg-[#f6f7f9] px-3.5 py-2.5"
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0B1D3D] to-indigo-700 text-amber-400 shadow-sm">
-                  <IconComp className="h-4 w-4" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0847BA] text-white">
+                  <IconComp className="h-4 w-4 text-[#FE9203]" />
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-[10px] font-extrabold text-amber-700">
-                      {item.code}
-                    </span>
-                    <span className="text-[10px] text-slate-400">• {item.region}</span>
+                    <span className="font-mono text-[10px] text-[#0847BA]">{item.code}</span>
+                    <span className="text-[10px] text-[#5d6270]">• {item.region}</span>
                   </div>
-                  <p className="text-xs font-bold text-slate-900">{item.label}</p>
+                  <p className="text-xs text-[#0a0a0b]">{item.label}</p>
                 </div>
               </div>
             );
@@ -378,164 +455,254 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 3. INTERACTIVE VISA CATEGORIES EXPLORER */}
-      <section id="visa-categories" className="mx-auto w-full max-w-[1440px] px-[15px] py-16 md:px-[30px]">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-600">
-              Visa Classifications
-            </span>
-            <h2 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-              Every Visa Category, Audited Before Filing
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600">
-              Select a visa classification to review mandatory embassy documentation, financial readiness benchmarks, and qualifying countries.
-            </p>
-          </div>
-          <Link
-            to="/customer"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 hover:text-amber-600"
-          >
-            Start Passport Verification <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-        {/* Category Tabs */}
-        <div className="mt-7 flex gap-2 overflow-x-auto pb-2">
-          {VISA_CATEGORIES_DETAIL.map((cat) => {
-            const CatIcon =
-              cat.id === 'Student'
-                ? GraduationCap
-                : cat.id === 'Work'
-                ? Briefcase
-                : cat.id === 'Residency'
-                ? Award
-                : Plane;
-            return (
-              <button
-                key={cat.id}
-                onClick={() => setActiveVisaCat(cat.id)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
-                  activeVisaCat === cat.id
-                    ? 'bg-slate-900 text-white shadow-md'
-                    : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                <CatIcon
-                  className={`h-3.5 w-3.5 ${
-                    activeVisaCat === cat.id ? 'text-amber-400' : 'text-slate-500'
-                  }`}
-                />
-                <span>{cat.title}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Active Category Card */}
-        <div className="mt-5 grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid-cols-12">
-          <div className="p-6 sm:p-8 lg:col-span-7">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-                <CheckCircle2 className="h-3.5 w-3.5" /> {activeCategoryObj.avgApproval} Historical Readiness
+      {/* 4. WHY VISAIGO (Storsee Split Editorial + Circular Checkmarks + Photo Tag) */}
+      <section id="why" className="mx-auto w-full max-w-[1440px] px-[15px] py-16 md:px-[30px]">
+        <div className="storsee-card overflow-hidden rounded-3xl p-6 sm:p-10">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#eaf1ff] px-3 py-1 text-[11px] uppercase tracking-wider text-[#0847BA]">
+                Why VISAIGO?
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
-                <Clock className="h-3.5 w-3.5 text-amber-600" /> {activeCategoryObj.typicalTimeline}
-              </span>
+              <h2 className="mt-3 text-3xl leading-tight text-[#0a0a0b] sm:text-4xl">
+                A smarter, clearer way to plan your move.
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#5d6270]">
+                Compare verified visa options, review document checklists, and start a direct conversation with an approved specialist.
+              </p>
+
+              <ul className="mt-6 space-y-3 text-xs text-[#3a3a42]">
+                {[
+                  'Country-specific guidance built around study, work & residency',
+                  'Transparent package comparisons with estimated timelines',
+                  'Direct WhatsApp introduction with your verified specialist',
+                ].map((pt) => (
+                  <li key={pt} className="flex items-center gap-2.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#eaf1ff] text-[#0847BA]">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    </span>
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-7 flex flex-wrap gap-3">
+                <a
+                  href="#how-it-works"
+                  className="btn-brand-blue inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs"
+                >
+                  <span>Learn how it works</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </a>
+                <Link
+                  to="/destinations"
+                  className="rounded-xl border border-[#e7e8ec] bg-[#f6f7f9] px-5 py-3 text-xs text-[#0a0a0b] hover:bg-[#eaf1ff]"
+                >
+                  Browse 12 Countries
+                </Link>
+              </div>
             </div>
 
-            <h3 className="mt-4 text-2xl font-extrabold text-slate-900">
-              {activeCategoryObj.title}
-            </h3>
-            <p className="mt-1 text-xs font-semibold text-amber-700">
-              {activeCategoryObj.subtitle}
-            </p>
-            <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              {activeCategoryObj.description}
-            </p>
-
-            <div className="mt-6">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Core Embassy Checklist
-              </h4>
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                {activeCategoryObj.checklist.map((item) => (
+            <div className="space-y-4 lg:col-span-7">
+              {[
+                {
+                  icon: Globe2,
+                  title: 'Country-specific guidance',
+                  desc: 'Explore options by destination and visa purpose, with packages tailored to your exact immigration goal.',
+                  tone: 'bg-[#0847BA] text-white',
+                },
+                {
+                  icon: FileCheck2,
+                  title: 'Clear package comparisons',
+                  desc: 'See what each package includes—from transparent advisory fees and timelines to required documents.',
+                  tone: 'bg-[#FE9203] text-white',
+                },
+                {
+                  icon: MessageCircle,
+                  title: 'A direct WhatsApp introduction',
+                  desc: 'Open a pre-filled WhatsApp conversation with your destination’s verified specialist immediately.',
+                  tone: 'bg-emerald-600 text-white',
+                },
+              ].map((feat) => (
+                <div
+                  key={feat.title}
+                  className="flex items-start gap-4 rounded-2xl border border-[#e7e8ec] bg-[#f6f7f9] p-4 transition hover:border-[#0847BA]/40 hover:bg-white"
+                >
                   <div
-                    key={item}
-                    className="flex items-start gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-3 text-xs text-slate-700"
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${feat.tone}`}
                   >
-                    <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>{item}</span>
+                    <feat.icon className="h-5 w-5" />
                   </div>
+                  <div>
+                    <h3 className="text-base text-[#0a0a0b]">{feat.title}</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#5d6270]">{feat.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. INTERACTIVE VISA CATEGORIES EXPLORER */}
+      <section id="visa-categories" className="border-t border-[#e7e8ec] bg-[#f6f7f9] py-16">
+        <div className="mx-auto w-full max-w-[1440px] px-[15px] md:px-[30px]">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div>
+              <span className="text-xs uppercase tracking-widest text-[#FE9203]">
+                Visa Classifications
+              </span>
+              <h2 className="mt-1 text-3xl text-[#0a0a0b] sm:text-4xl">
+                Every Visa Category, Audited Before Filing
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm text-[#5d6270]">
+                Select a visa stream to inspect mandatory embassy documents, timelines, and top destinations.
+              </p>
+            </div>
+            <Link
+              to="/customer"
+              className="inline-flex items-center gap-1.5 text-xs text-[#0847BA] hover:underline"
+            >
+              Start Passport Verification <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="mt-6 flex gap-2 overflow-x-auto pb-2">
+            {VISA_CATEGORIES_DETAIL.map((cat) => {
+              const CatIcon =
+                cat.id === 'Student'
+                  ? GraduationCap
+                  : cat.id === 'Work'
+                  ? Briefcase
+                  : cat.id === 'Residency'
+                  ? Award
+                  : Plane;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => setActiveVisaCat(cat.id)}
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-xs transition cursor-pointer ${
+                    activeVisaCat === cat.id
+                      ? 'bg-[#0847BA] text-white shadow-md'
+                      : 'bg-white text-[#3a3a42] ring-1 ring-[#e7e8ec] hover:bg-[#eaf1ff]'
+                  }`}
+                >
+                  <CatIcon
+                    className={`h-3.5 w-3.5 ${
+                      activeVisaCat === cat.id ? 'text-[#FE9203]' : 'text-[#0847BA]'
+                    }`}
+                  />
+                  <span>{cat.title}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="storsee-card mt-5 grid overflow-hidden rounded-3xl lg:grid-cols-12">
+            <div className="p-6 sm:p-8 lg:col-span-7">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-100 px-3 py-1 text-xs text-emerald-800">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> {activeCategoryObj.avgApproval} Readiness
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-xl bg-[#eaf1ff] px-3 py-1 text-xs text-[#0847BA]">
+                  <Clock className="h-3.5 w-3.5 text-[#FE9203]" /> {activeCategoryObj.typicalTimeline}
+                </span>
+              </div>
+
+              <h3 className="mt-4 text-2xl text-[#0a0a0b]">{activeCategoryObj.title}</h3>
+              <p className="mt-1 text-xs text-[#FE9203]">{activeCategoryObj.subtitle}</p>
+              <p className="mt-3 text-sm leading-relaxed text-[#5d6270]">
+                {activeCategoryObj.description}
+              </p>
+
+              <div className="mt-6">
+                <h4 className="text-xs uppercase tracking-wider text-[#5d6270]">
+                  Core Embassy Checklist
+                </h4>
+                <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                  {activeCategoryObj.checklist.map((item) => (
+                    <div
+                      key={item}
+                      className="flex items-start gap-2 rounded-2xl border border-[#e7e8ec] bg-[#f6f7f9] p-3 text-xs text-[#3a3a42]"
+                    >
+                      <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0847BA]" />
+                      <span>{item}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-2">
+                <span className="text-[11px] uppercase text-[#5d6270]">Top Routes:</span>
+                {activeCategoryObj.topDestinations.map((dest) => (
+                  <span
+                    key={dest}
+                    className="rounded-xl bg-[#FFF6EA] px-2.5 py-1 text-[11px] text-[#0847BA] ring-1 ring-[#FFE1B8]"
+                  >
+                    {dest}
+                  </span>
                 ))}
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-bold uppercase text-slate-400">
-                Top Routes:
-              </span>
-              {activeCategoryObj.topDestinations.map((dest) => (
-                <span
-                  key={dest}
-                  className="rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-950 ring-1 ring-amber-200"
+            <div className="relative min-h-[260px] lg:col-span-5">
+              <img
+                src="/images/visa-docs.jpg"
+                alt="Visa application document verification"
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#062b73]/90 via-[#062b73]/25 to-transparent" />
+              <div className="absolute bottom-5 left-5 right-5 rounded-2xl bg-white p-4 text-[#0a0a0b] shadow-xl">
+                <p className="text-[11px] uppercase tracking-wider text-[#FE9203]">
+                  Pre-Submission Audit
+                </p>
+                <p className="mt-0.5 text-xs text-[#3a3a42]">
+                  Every checklist is verified by an approved specialist before embassy biometrics.
+                </p>
+                <Link
+                  to="/customer"
+                  className="btn-brand-blue mt-3 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs"
                 >
-                  {dest}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="relative min-h-[260px] lg:col-span-5">
-            <img
-              src="/images/visa-docs.jpg"
-              alt="Signing visa application documents"
-              className="h-full w-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
-            <div className="absolute bottom-6 left-6 right-6 text-white">
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                Pre-Submission Specialist Review
-              </p>
-              <p className="mt-1 text-sm font-semibold">
-                Every document checklist is verified by a country-licensed advisor before embassy biometrics.
-              </p>
-              <Link
-                to="/customer"
-                className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
-              >
-                Verify Passport & Check Eligibility →
-              </Link>
+                  Verify Passport & Check Eligibility →
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 4. 12-COUNTRY VISA & IMMIGRATION DIRECTORY */}
-      <section id="destinations" className="border-y border-slate-200 bg-white py-16 lg:py-20">
+      {/* 6. 12-COUNTRY VISA PATHWAYS DIRECTORY */}
+      <section id="destinations" className="border-y border-[#e7e8ec] bg-white py-16 lg:py-20">
         <div className="mx-auto w-full max-w-[1440px] px-[15px] md:px-[30px]">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
-              <span className="text-xs font-bold uppercase tracking-widest text-amber-600">
-                12 Supported Jurisdictions
+              <span className="text-xs uppercase tracking-widest text-[#FE9203]">
+                Where to next?
               </span>
-              <h2 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-                Explore Country Visa Pathways
+              <h2 className="mt-1 text-3xl text-[#0a0a0b] sm:text-4xl">
+                Popular Visa Destinations
               </h2>
-              <p className="mt-2 max-w-2xl text-sm text-slate-600">
-                Compare visa categories, processing timelines, document rules, and fixed consultation fees for each destination.
+              <p className="mt-2 max-w-2xl text-sm text-[#5d6270]">
+                Explore the places people are planning to visit, study, work, and settle.
               </p>
             </div>
 
-            <div className="flex w-full max-w-xs items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2">
-              <Search className="h-4 w-4 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter country or visa type..."
-                className="w-full bg-transparent text-xs text-slate-900 outline-none"
-              />
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex w-full max-w-xs items-center gap-2 rounded-xl border border-[#e7e8ec] bg-[#f6f7f9] px-3 py-2 focus-within:border-[#0847BA]">
+                <Search className="h-4 w-4 text-[#0847BA]" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter country or visa type..."
+                  className="w-full bg-transparent text-xs text-[#0a0a0b] outline-none"
+                />
+              </div>
+              <Link
+                to="/destinations"
+                className="text-xs text-[#0847BA] hover:underline"
+              >
+                View all destinations →
+              </Link>
             </div>
           </div>
 
@@ -545,10 +712,10 @@ export default function LandingPage() {
               <button
                 key={region}
                 onClick={() => setSelectedRegion(region)}
-                className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
+                className={`shrink-0 rounded-xl px-4 py-1.5 text-xs transition cursor-pointer ${
                   selectedRegion === region
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-[#0847BA] text-white shadow-sm'
+                    : 'bg-[#f6f7f9] text-[#3a3a42] ring-1 ring-[#e7e8ec] hover:bg-[#eaf1ff]'
                 }`}
               >
                 {region}
@@ -561,7 +728,7 @@ export default function LandingPage() {
               <Link
                 key={country.id}
                 to={`/customer/country/${country.id}`}
-                className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-amber-300 hover:shadow-xl"
+                className="storsee-card group flex flex-col overflow-hidden rounded-3xl transition duration-300 hover:-translate-y-1 hover:border-[#0847BA]/40 hover:shadow-xl"
               >
                 <div className="relative h-44 overflow-hidden">
                   <img
@@ -569,18 +736,18 @@ export default function LandingPage() {
                     alt={`${country.name} immigration`}
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
-                  <div className="absolute left-3.5 top-3.5 rounded-full bg-slate-950/75 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-300 backdrop-blur-sm">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#062b73]/80 via-transparent to-transparent" />
+                  <div className="absolute left-3.5 top-3.5 rounded-xl bg-white/95 px-2.5 py-1 text-[10px] text-[#0847BA]">
                     {country.avgProcessing}
                   </div>
-                  <div className="absolute right-3.5 top-3.5 rounded-full bg-emerald-500/90 px-2.5 py-1 text-[10px] font-bold text-white">
+                  <div className="absolute right-3.5 top-3.5 rounded-xl bg-emerald-600 px-2.5 py-1 text-[10px] text-white">
                     {country.approvalRate} Approval
                   </div>
                   <div className="absolute bottom-3.5 left-4 right-4 text-white">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
-                      {country.region} • {country.city} Consulate
+                    <span className="text-[10px] uppercase tracking-wider text-blue-100">
+                      {country.region} • {country.city}
                     </span>
-                    <h3 className="text-lg font-extrabold">
+                    <h3 className="text-lg text-white">
                       {country.flag} {country.name}
                     </h3>
                   </div>
@@ -588,14 +755,14 @@ export default function LandingPage() {
 
                 <div className="flex flex-1 flex-col justify-between p-4">
                   <div>
-                    <p className="line-clamp-2 text-xs leading-relaxed text-slate-600">
+                    <p className="line-clamp-2 text-xs leading-relaxed text-[#5d6270]">
                       {country.summary}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {country.visaCategories.map((cat) => (
                         <span
                           key={cat}
-                          className="rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700"
+                          className="rounded-lg bg-[#f6f7f9] px-2 py-0.5 text-[11px] text-[#0847BA] ring-1 ring-[#e7e8ec]"
                         >
                           {cat}
                         </span>
@@ -603,17 +770,15 @@ export default function LandingPage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                  <div className="mt-4 flex items-center justify-between border-t border-[#f0f1f4] pt-3">
                     <div>
-                      <span className="block text-[10px] uppercase tracking-wider text-slate-400">
-                        Advisory From
+                      <span className="block text-[10px] uppercase tracking-wider text-[#8a8f9c]">
+                        From
                       </span>
-                      <span className="text-sm font-extrabold text-slate-900">
-                        ${country.startingPrice}
-                      </span>
+                      <span className="text-sm text-[#0a0a0b]">${country.startingPrice}</span>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white transition group-hover:bg-amber-500 group-hover:text-slate-950">
-                      Visa Details <ArrowRight className="h-3 w-3" />
+                    <span className="inline-flex items-center gap-1 rounded-xl bg-[#0847BA] px-3 py-1.5 text-[11px] text-white transition group-hover:bg-[#FE9203]">
+                      Explore <ArrowRight className="h-3 w-3" />
                     </span>
                   </div>
                 </div>
@@ -623,38 +788,36 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 5. INTERACTIVE VISA ELIGIBILITY & TIMELINE CALCULATOR */}
+      {/* 7. INTERACTIVE VISA ELIGIBILITY & TIMELINE CALCULATOR */}
       <section id="estimator" className="mx-auto w-full max-w-[1440px] px-[15px] py-16 md:px-[30px]">
-        <div className="bg-royal-navy relative overflow-hidden rounded-3xl border border-blue-900/40 text-white shadow-2xl">
+        <div className="bg-royal-navy relative overflow-hidden rounded-3xl text-white shadow-2xl">
           <img
             src="/images/visa-passport.jpg"
-            alt="International terminal aircraft"
+            alt="International terminal"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15"
           />
           <div className="relative grid lg:grid-cols-12">
             <div className="p-6 sm:p-10 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-300">
+              <div className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-3 py-1 text-xs text-[#FE9203]">
                 <Calculator className="h-3.5 w-3.5" /> Interactive Visa Readiness Estimator
               </div>
-              <h2 className="mt-4 text-2xl font-extrabold sm:text-3xl">
+              <h2 className="mt-4 text-2xl sm:text-3xl">
                 Check Your File Readiness Before Paying Embassy Fees
               </h2>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
-                Toggle your current document status to preview your readiness score, typical processing window, and recommended specialist package.
+              <p className="mt-2 text-xs leading-relaxed text-blue-100 sm:text-sm">
+                Select your target destination and document readiness to preview your score, timeline, and recommended package.
               </p>
 
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300">
-                    Destination Country
-                  </label>
+                  <label className="block text-xs text-blue-100">Destination Country</label>
                   <select
                     value={estCountryId}
                     onChange={(e) => setEstCountryId(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-white outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs text-white outline-none backdrop-blur-sm"
                   >
                     {countries.map((c) => (
-                      <option key={c.id} value={c.id}>
+                      <option key={c.id} value={c.id} className="text-slate-900">
                         {c.flag} {c.name}
                       </option>
                     ))}
@@ -662,18 +825,24 @@ export default function LandingPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300">
-                    Visa Purpose
-                  </label>
+                  <label className="block text-xs text-blue-100">Visa Purpose</label>
                   <select
                     value={estVisaType}
                     onChange={(e) => setEstVisaType(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-white outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs text-white outline-none backdrop-blur-sm"
                   >
-                    <option value="Student">Student / Academic</option>
-                    <option value="Work">Skilled Work Permit</option>
-                    <option value="Residency">Permanent Residency / Golden</option>
-                    <option value="Tourist">Business / Visitor</option>
+                    <option value="Student" className="text-slate-900">
+                      Student / Academic
+                    </option>
+                    <option value="Work" className="text-slate-900">
+                      Skilled Work Permit
+                    </option>
+                    <option value="Residency" className="text-slate-900">
+                      Permanent Residency / Golden
+                    </option>
+                    <option value="Tourist" className="text-slate-900">
+                      Business / Visitor
+                    </option>
                   </select>
                 </div>
               </div>
@@ -701,63 +870,58 @@ export default function LandingPage() {
                 ].map((chk) => (
                   <label
                     key={chk.label}
-                    className="flex cursor-pointer items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-slate-200 hover:bg-white/10"
+                    className="flex cursor-pointer items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-xs text-white hover:bg-white/15"
                   >
                     <input
                       type="checkbox"
                       checked={chk.checked}
                       onChange={chk.toggle}
-                      className="h-4 w-4 accent-amber-500"
+                      className="h-4 w-4 accent-[#FE9203]"
                     />
-                    <chk.icon className="h-4 w-4 shrink-0 text-amber-400" />
+                    <chk.icon className="h-4 w-4 shrink-0 text-[#FE9203]" />
                     <span>{chk.label}</span>
                   </label>
                 ))}
               </div>
             </div>
 
-            {/* Output Card */}
-            <div className="flex flex-col justify-between border-t border-white/10 bg-slate-900 p-6 sm:p-10 lg:col-span-5 lg:border-l lg:border-t-0">
+            <div className="flex flex-col justify-between border-t border-white/15 bg-[#051d4d]/85 p-6 sm:p-10 lg:col-span-5 lg:border-l lg:border-t-0">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
+                <span className="text-[11px] uppercase tracking-widest text-blue-200">
                   Estimated Readiness Score
                 </span>
                 <div className="mt-2 flex items-baseline gap-3">
-                  <span className="text-5xl font-extrabold text-emerald-400">
-                    {readinessScore}%
-                  </span>
-                  <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-bold text-emerald-300">
+                  <span className="text-5xl text-[#FE9203]">{readinessScore}%</span>
+                  <span className="rounded-xl bg-emerald-500/20 px-2.5 py-0.5 text-xs text-emerald-300">
                     {readinessScore >= 85 ? 'Strong Profile' : 'Needs Review'}
                   </span>
                 </div>
 
-                <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-white/15">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500"
+                    className="h-full rounded-full bg-gradient-to-r from-[#FE9203] to-emerald-400 transition-all duration-500"
                     style={{ width: `${readinessScore}%` }}
                   />
                 </div>
 
-                <div className="mt-6 space-y-3 rounded-2xl border border-white/10 bg-slate-950/60 p-4 text-xs">
+                <div className="mt-6 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4 text-xs">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Target Jurisdiction</span>
-                    <span className="font-bold text-white">
+                    <span className="text-blue-200">Target Jurisdiction</span>
+                    <span className="text-white">
                       {estCountry.flag} {estCountry.name}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Visa Stream</span>
-                    <span className="font-bold text-amber-300">{estVisaType}</span>
+                    <span className="text-blue-200">Visa Stream</span>
+                    <span className="text-[#FE9203]">{estVisaType}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Est. Processing Window</span>
-                    <span className="font-bold text-white">{estCountry.avgProcessing}</span>
+                    <span className="text-blue-200">Est. Processing Window</span>
+                    <span className="text-white">{estCountry.avgProcessing}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Specialist Audit Fee</span>
-                    <span className="font-bold text-emerald-400">
-                      From ${estCountry.startingPrice}
-                    </span>
+                    <span className="text-blue-200">Advisory Starting Fee</span>
+                    <span className="text-emerald-300">From ${estCountry.startingPrice}</span>
                   </div>
                 </div>
               </div>
@@ -765,15 +929,15 @@ export default function LandingPage() {
               <div className="mt-6 space-y-2.5">
                 <Link
                   to={`/customer/country/${estCountry.id}`}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-3 text-xs font-extrabold text-slate-950 transition hover:bg-amber-400"
+                  className="btn-brand-orange inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-xs"
                 >
                   Open {estCountry.name} Checklist & Specialist →
                 </Link>
                 <Link
-                  to="/customer"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 py-2.5 text-xs font-bold text-white hover:bg-white/10"
+                  to="/assistant"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 py-2.5 text-xs text-white hover:bg-white/10"
                 >
-                  Verify Passport Now
+                  Ask AI Immigration Assistant
                 </Link>
               </div>
             </div>
@@ -781,40 +945,92 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 6. COUNTRY PROCESSING & FEE COMPARISON TABLE */}
-      <section className="mx-auto w-full max-w-[1440px] px-[15px] pb-16 md:px-[30px]">
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* 8. VISA TIMELINES & FEE COMPARISON TABLE */}
+      <section className="mx-auto w-full max-w-[1440px] px-[15px] pb-12 sm:pb-16 md:px-[30px]">
+        <div className="storsee-card rounded-2xl p-4 sm:rounded-3xl sm:p-8">
+          <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-widest text-amber-600">
+              <span className="text-xs uppercase tracking-widest text-[#FE9203]">
                 Side-by-Side Matrix
               </span>
-              <h2 className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">
+              <h2 className="mt-1 text-xl text-[#0a0a0b] sm:text-3xl">
                 Visa Timelines & Advisory Fee Comparison
               </h2>
             </div>
-            <span className="text-xs text-slate-500">
-              Updated 2026 consulate & embassy guidance benchmarks
-            </span>
+            <Link to="/destinations" className="text-xs text-[#0847BA] hover:underline">
+              See all 12 destinations →
+            </Link>
           </div>
 
-          <div className="mt-6 overflow-x-auto">
+          {/* Native Mobile Comparison Cards */}
+          <div className="mt-5 grid grid-cols-1 gap-3 md:hidden">
+            {countries.slice(0, 7).map((c) => (
+              <div
+                key={c.id}
+                className="rounded-xl border border-[#e7e8ec] bg-[#fafbfc] p-3.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <img
+                      src={c.image}
+                      alt={c.name}
+                      className="h-9 w-9 shrink-0 rounded-lg object-cover ring-1 ring-[#e7e8ec]"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm text-[#0a0a0b]">
+                        {c.flag} {c.name}
+                      </p>
+                      <p className="truncate text-[11px] text-[#5d6270]">
+                        {(c.visaCategories || []).join(' • ')}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] text-emerald-700">
+                    {c.approvalRate}
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#e7e8ec] pt-2.5 text-[11px]">
+                  <div>
+                    <p className="text-[#8a909e]">Avg Processing</p>
+                    <p className="mt-0.5 text-[#0a0a0b]">{c.avgProcessing}</p>
+                  </div>
+                  <div>
+                    <p className="text-[#8a909e]">Advisory From</p>
+                    <p className="mt-0.5 text-[#0847BA]">${c.startingPrice}</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <span className="truncate text-[11px] text-[#5d6270]">
+                    {c.city} • {c.region}
+                  </span>
+                  <Link
+                    to={`/customer/country/${c.id}`}
+                    className="shrink-0 rounded-lg bg-[#0847BA] px-3 py-1.5 text-[11px] text-white"
+                  >
+                    Explore →
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 hidden overflow-x-auto md:block">
             <table className="w-full min-w-[680px] text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-[#e7e8ec] bg-[#f6f7f9] text-[11px] uppercase tracking-wider text-[#5d6270]">
                   <th className="px-4 py-3.5">
                     <span className="inline-flex items-center gap-1.5">
-                      <Globe2 className="h-3.5 w-3.5 text-amber-600" /> Destination
+                      <Globe2 className="h-3.5 w-3.5 text-[#0847BA]" /> Destination
                     </span>
                   </th>
                   <th className="px-4 py-3.5">
                     <span className="inline-flex items-center gap-1.5">
-                      <Layers className="h-3.5 w-3.5 text-slate-500" /> Primary Visa Streams
+                      <Layers className="h-3.5 w-3.5 text-[#5d6270]" /> Primary Visa Streams
                     </span>
                   </th>
                   <th className="px-4 py-3.5">
                     <span className="inline-flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-slate-500" /> Avg Processing
+                      <Clock className="h-3.5 w-3.5 text-[#5d6270]" /> Avg Processing
                     </span>
                   </th>
                   <th className="px-4 py-3.5">
@@ -826,39 +1042,35 @@ export default function LandingPage() {
                   <th className="px-4 py-3.5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#f0f1f4]">
                 {countries.slice(0, 7).map((c) => (
-                  <tr key={c.id} className="transition hover:bg-slate-50">
-                    <td className="px-4 py-3.5 font-extrabold text-slate-900">
+                  <tr key={c.id} className="transition hover:bg-[#f6f7f9]">
+                    <td className="px-4 py-3.5 text-[#0a0a0b]">
                       <div className="flex items-center gap-2.5">
                         <img
                           src={c.image}
                           alt={c.name}
-                          className="h-8 w-8 rounded-lg object-cover ring-1 ring-slate-200"
+                          className="h-8 w-8 rounded-lg object-cover ring-1 ring-[#e7e8ec]"
                         />
                         <span>
                           {c.flag} {c.name}
                         </span>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 text-slate-600">
+                    <td className="px-4 py-3.5 text-[#5d6270]">
                       {c.visaCategories.join(' • ')}
                     </td>
-                    <td className="px-4 py-3.5 font-semibold text-slate-700">
-                      {c.avgProcessing}
-                    </td>
+                    <td className="px-4 py-3.5 text-[#3a3a42]">{c.avgProcessing}</td>
                     <td className="px-4 py-3.5">
-                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                      <span className="rounded-xl bg-emerald-100 px-2.5 py-0.5 text-[11px] text-emerald-800">
                         {c.approvalRate}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 font-extrabold text-slate-900">
-                      ${c.startingPrice}
-                    </td>
+                    <td className="px-4 py-3.5 text-[#0a0a0b]">${c.startingPrice}</td>
                     <td className="px-4 py-3.5 text-right">
                       <Link
                         to={`/customer/country/${c.id}`}
-                        className="font-bold text-amber-600 hover:text-amber-700 hover:underline"
+                        className="text-[#0847BA] hover:text-[#FE9203] hover:underline"
                       >
                         Explore →
                       </Link>
@@ -871,22 +1083,22 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 7. COMPLETE 3-PORTAL ECOSYSTEM WALKTHROUGH */}
-      <section id="how-it-works" className="border-y border-slate-200 bg-white py-16 lg:py-20">
+      {/* 9. COMPLETE 3-PORTAL ECOSYSTEM WALKTHROUGH */}
+      <section id="how-it-works" className="border-y border-[#e7e8ec] bg-[#f6f7f9] py-16 lg:py-20">
         <div className="mx-auto w-full max-w-[1440px] px-[15px] md:px-[30px]">
           <div className="grid items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-5">
-              <span className="text-xs font-bold uppercase tracking-widest text-amber-600">
-                Three Connected Portals
+              <span className="text-xs uppercase tracking-widest text-[#FE9203]">
+                How It Works
               </span>
-              <h2 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">
-                Built for Applicants, Advisors & Operations
+              <h2 className="mt-1 text-3xl text-[#0a0a0b]">
+                From first step to first conversation.
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                Every workflow syncs across the platform: verified applicants reach subscribed specialists on WhatsApp while Admin oversees compliance.
+              <p className="mt-3 text-sm leading-relaxed text-[#5d6270]">
+                Every role connects live across the platform: verified applicants reach subscribed specialists on WhatsApp while Admin oversees compliance.
               </p>
 
-              <div className="relative mt-6 overflow-hidden rounded-3xl border border-slate-200 shadow-md">
+              <div className="relative mt-6 overflow-hidden rounded-3xl border border-[#e7e8ec] shadow-md">
                 <img
                   src={
                     flowTab === 'customer'
@@ -898,20 +1110,20 @@ export default function LandingPage() {
                   alt="Portal workflow visual"
                   className="h-56 w-full object-cover transition duration-500"
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 to-transparent p-4 text-white">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
+                <div className="absolute bottom-4 left-4 rounded-2xl bg-white px-4 py-2.5 shadow-lg">
+                  <span className="text-[11px] uppercase tracking-wider text-[#0847BA]">
                     {flowTab === 'customer'
-                      ? 'Applicant Verification & Country Hub'
+                      ? 'Customer Verification & Country Hub'
                       : flowTab === 'agent'
-                      ? 'Consultant KYC, Plan & Client Inbox'
-                      : 'Admin Governance & Compliance Logs'}
+                      ? 'Agent KYC, Subscription & Client Leads'
+                      : 'Admin Governance & Reports Console'}
                   </span>
                 </div>
               </div>
             </div>
 
             <div className="lg:col-span-7">
-              <div className="inline-flex flex-wrap gap-1.5 rounded-2xl bg-slate-100 p-1.5">
+              <div className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-[#e7e8ec] bg-white p-1.5">
                 {[
                   { id: 'customer', label: '1. Customer Flow' },
                   { id: 'agent', label: '2. Agent Flow' },
@@ -920,10 +1132,10 @@ export default function LandingPage() {
                   <button
                     key={t.id}
                     onClick={() => setFlowTab(t.id)}
-                    className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                    className={`rounded-xl px-4 py-2 text-xs transition cursor-pointer ${
                       flowTab === t.id
-                        ? 'bg-slate-900 text-white shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#0847BA] text-white shadow-sm'
+                        : 'text-[#5d6270] hover:text-[#0847BA]'
                     }`}
                   >
                     {t.label}
@@ -938,39 +1150,39 @@ export default function LandingPage() {
                       step: '01',
                       icon: UserCheck,
                       title: 'Sign In or Register',
-                      desc: 'Create an applicant account or use 1-click sample login to enter your personal workspace.',
+                      desc: 'Create an applicant account or sign in with 1-click sample access.',
                     },
                     {
                       step: '02',
                       icon: Upload,
                       title: 'Upload & Verify Passport',
-                      desc: 'Attach passport scan and bio details for MRZ pre-screening and Verified Traveler status.',
+                      desc: 'Submit passport bio-page for instant verification or Admin review.',
                     },
                     {
                       step: '03',
                       icon: Globe2,
-                      title: 'Inspect Country Requirements',
-                      desc: 'Review visa streams, financial rules, processing timelines, and transparent package fees.',
+                      title: 'Explore Country Packages',
+                      desc: 'Inspect visa streams, requirements, timelines, and transparent fees.',
                     },
                     {
                       step: '04',
                       icon: MessageCircle,
                       title: 'Connect via WhatsApp',
-                      desc: 'Launch WhatsApp with your verified passport badge and selected visa package pre-filled.',
+                      desc: 'Message your country specialist directly with pre-filled details.',
                     },
                   ].map((item) => (
                     <div
                       key={item.step}
-                      className="rounded-2xl border border-slate-200 bg-slate-50 p-5"
+                      className="storsee-card rounded-2xl p-5"
                     >
                       <div className="flex items-center justify-between">
-                        <item.icon className="h-5 w-5 text-slate-900" />
-                        <span className="font-mono text-xs font-bold text-slate-400">
+                        <item.icon className="h-5 w-5 text-[#0847BA]" />
+                        <span className="font-mono text-xs text-[#FE9203]">
                           STEP {item.step}
                         </span>
                       </div>
-                      <h3 className="mt-3 text-sm font-extrabold text-slate-900">{item.title}</h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{item.desc}</p>
+                      <h3 className="mt-3 text-sm text-[#0a0a0b]">{item.title}</h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#5d6270]">{item.desc}</p>
                     </div>
                   ))}
                 </div>
@@ -982,40 +1194,40 @@ export default function LandingPage() {
                     {
                       step: '01',
                       icon: Briefcase,
-                      title: 'Partner Login & Onboarding',
-                      desc: 'Sign in as an existing immigration firm or onboard a new consultancy profile.',
+                      title: 'Become an Agent',
+                      desc: 'Register or sign in to the partner consultancy workspace.',
                     },
                     {
                       step: '02',
                       icon: Upload,
                       title: 'Upload License & KYC Docs',
-                      desc: 'Submit RCIC / MARA / OISC certificate, company registration, and ID.',
+                      desc: 'Attach RCIC/MARA/OISC license, registration & ID for review.',
                     },
                     {
                       step: '03',
                       icon: CreditCard,
-                      title: 'Verify & Activate Subscription',
-                      desc: 'Pass Admin verification and choose Starter, Growth Pro, or Enterprise plan.',
+                      title: 'Verify & Subscribe',
+                      desc: 'Pass verification and choose Starter, Growth Pro, or Enterprise.',
                     },
                     {
                       step: '04',
                       icon: MessageCircle,
-                      title: 'Receive Clients on WhatsApp',
-                      desc: 'Manage passport-verified applicant requests and connect directly over WhatsApp.',
+                      title: 'Connect Clients on WhatsApp',
+                      desc: 'Receive passport-verified leads and reach out via WhatsApp.',
                     },
                   ].map((item) => (
                     <div
                       key={item.step}
-                      className="rounded-2xl border border-amber-200 bg-amber-50/40 p-5"
+                      className="storsee-card rounded-2xl border-[#FFE1B8] bg-[#FFF6EA]/40 p-5"
                     >
                       <div className="flex items-center justify-between">
-                        <item.icon className="h-5 w-5 text-amber-700" />
-                        <span className="font-mono text-xs font-bold text-amber-700">
+                        <item.icon className="h-5 w-5 text-[#FE9203]" />
+                        <span className="font-mono text-xs text-[#0847BA]">
                           STEP {item.step}
                         </span>
                       </div>
-                      <h3 className="mt-3 text-sm font-extrabold text-slate-900">{item.title}</h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{item.desc}</p>
+                      <h3 className="mt-3 text-sm text-[#0a0a0b]">{item.title}</h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#5d6270]">{item.desc}</p>
                     </div>
                   ))}
                 </div>
@@ -1028,62 +1240,56 @@ export default function LandingPage() {
                       step: '01',
                       icon: ShieldCheck,
                       title: 'Approve Agent Licenses',
-                      desc: 'Inspect uploaded RCIC/MARA PDFs and approve or reject agents in one click.',
+                      desc: 'Inspect uploaded KYC documents and approve or reject in 1 click.',
                     },
                     {
                       step: '02',
                       icon: FileCheck2,
-                      title: 'Audit Customer Passports',
-                      desc: 'Inspect passport bio-cards and manually verify or flag traveler submissions.',
+                      title: 'Verify Passports',
+                      desc: 'Review customer passport bio cards and manage verification status.',
                     },
                     {
                       step: '03',
                       icon: CreditCard,
-                      title: 'Track Subscription MRR',
-                      desc: 'Monitor active partner tiers, monthly recurring revenue, and plan renewals.',
+                      title: 'Subscriptions & Reports',
+                      desc: 'Track MRR, funnel analytics, and export CSV executive reports.',
                     },
                     {
                       step: '04',
                       icon: Globe2,
                       title: 'Manage Countries & Logs',
-                      desc: 'Edit country advisory pricing and audit every Customer ↔ Agent WhatsApp log.',
+                      desc: 'Edit package pricing and audit every WhatsApp connection log.',
                     },
                   ].map((item) => (
                     <div
                       key={item.step}
-                      className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5"
+                      className="storsee-card rounded-2xl bg-[#eaf1ff]/40 p-5"
                     >
                       <div className="flex items-center justify-between">
-                        <item.icon className="h-5 w-5 text-indigo-700" />
-                        <span className="font-mono text-xs font-bold text-indigo-700">
+                        <item.icon className="h-5 w-5 text-[#0847BA]" />
+                        <span className="font-mono text-xs text-[#0847BA]">
                           MODULE {item.step}
                         </span>
                       </div>
-                      <h3 className="mt-3 text-sm font-extrabold text-slate-900">{item.title}</h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{item.desc}</p>
+                      <h3 className="mt-3 text-sm text-[#0a0a0b]">{item.title}</h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#5d6270]">{item.desc}</p>
                     </div>
                   ))}
                 </div>
               )}
 
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link
-                  to="/customer"
-                  className="rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-800"
-                >
+                <Link to="/customer" className="btn-brand-blue rounded-xl px-5 py-2.5 text-xs">
                   Open Customer Portal →
                 </Link>
-                <Link
-                  to="/agent"
-                  className="rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
-                >
-                  Open Agent Portal →
+                <Link to="/destinations" className="btn-brand-orange rounded-xl px-5 py-2.5 text-xs">
+                  Browse 12 Countries →
                 </Link>
                 <Link
-                  to="/admin"
-                  className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                  to="/assistant"
+                  className="rounded-xl border border-[#e7e8ec] bg-white px-5 py-2.5 text-xs text-[#0a0a0b] hover:bg-[#eaf1ff]"
                 >
-                  Open Admin Console →
+                  Ask AI Assistant →
                 </Link>
               </div>
             </div>
@@ -1091,131 +1297,234 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 8. VERIFIED IMMIGRATION SPECIALISTS DIRECTORY */}
-      <section className="mx-auto w-full max-w-[1440px] px-[15px] py-16 md:px-[30px]">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-600">
-              Regulated Advisors
-            </span>
-            <h2 className="mt-1 text-3xl font-extrabold text-slate-900">
-              Connect With Country-Licensed Specialists
-            </h2>
-          </div>
-          <Link to="/agent" className="text-xs font-bold text-amber-600 hover:underline">
-            Apply as a Verified Consultant →
-          </Link>
-        </div>
+      {/* 10. AI IMMIGRATION ASSISTANT PREVIEW BAND */}
+      <section className="mx-auto w-full max-w-[1440px] px-[15px] pt-16 md:px-[30px]">
+        <div className="storsee-card overflow-hidden rounded-3xl p-6 sm:p-10">
+          <div className="grid items-center gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFF6EA] px-3 py-1 text-xs text-[#FE9203]">
+                <Bot className="h-3.5 w-3.5" /> Free Immigration Information
+              </span>
+              <h2 className="mt-3 text-2xl text-[#0a0a0b] sm:text-3xl">
+                Ask Our AI Immigration Assistant — Voice & Chat in English or Hindi
+              </h2>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#5d6270]">
+                Not sure which visa stream fits your profile? Chat with the VISAIGO Assistant for instant guidance on Student, Work, Visitor, and PR pathways—with browser voice input and audio playback.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Link
+                  to="/assistant"
+                  className="btn-brand-blue inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs"
+                >
+                  <Sparkles className="h-4 w-4 text-[#FE9203]" />
+                  <span>Open AI Immigration Assistant →</span>
+                </Link>
+                <Link
+                  to="/destinations"
+                  className="rounded-xl border border-[#e7e8ec] bg-[#f6f7f9] px-4 py-3 text-xs text-[#0847BA] hover:bg-[#eaf1ff]"
+                >
+                  Compare 12 Countries
+                </Link>
+              </div>
+            </div>
 
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {agents.map((ag) => {
-            const firstCountry =
-              countries.find((c) => c.id === ag.countries[0]) || countries[0];
-            return (
-              <div
-                key={ag.id}
-                className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-lg"
-              >
-                <div>
-                  <div className="flex items-center gap-3.5">
-                    <img
-                      src={ag.avatar}
-                      alt={ag.name}
-                      className="h-14 w-14 rounded-2xl object-cover ring-2 ring-slate-100"
-                    />
-                    <div>
-                      <div className="flex items-center gap-1">
-                        <h3 className="text-sm font-extrabold text-slate-900">{ag.name}</h3>
-                        {ag.verificationStatus === 'verified' && (
-                          <BadgeCheck className="h-4 w-4 text-emerald-600" />
-                        )}
-                      </div>
-                      <p className="text-[11px] font-medium text-slate-500">{ag.agency}</p>
-                      <span className="mt-0.5 inline-block font-mono text-[10px] font-bold text-indigo-700">
-                        {ag.licenseNumber}
-                      </span>
-                    </div>
-                  </div>
-
-                  <p className="mt-3 text-xs leading-relaxed text-slate-600">{ag.bio}</p>
-
-                  <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
-                    <span className="flex items-center gap-1 font-bold text-amber-600">
-                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                      {ag.rating} ({ag.clientsHelped}+ files)
-                    </span>
-                    <span>{ag.experienceYears} yrs exp</span>
-                  </div>
+            <div className="lg:col-span-5">
+              <div className="rounded-2xl border border-[#e7e8ec] bg-[#f6f7f9] p-4">
+                <div className="flex items-center justify-between border-b border-[#e7e8ec] pb-2.5 text-xs">
+                  <span className="text-[#0847BA]">✦ VISAIGO Assistant Preview</span>
+                  <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-[10px] text-emerald-800">
+                    EN / HI Voice
+                  </span>
                 </div>
-
-                <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3">
-                  <button
-                    onClick={() =>
-                      initiateWhatsAppConnection({
-                        customer: {
-                          id: 'cust-alex',
-                          name: 'Alex Morgan',
-                          email: 'alex.morgan@visaconnect.demo',
-                          phone: '+1 202 555 0142',
-                          verificationStatus: 'verified',
-                        },
-                        agent: ag,
-                        country: firstCountry,
-                        packageInfo: firstCountry.packages[0],
-                        initiator: 'customer',
-                      })
-                    }
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#25D366] py-2 text-[11px] font-extrabold text-slate-950 hover:bg-[#20bd5a] cursor-pointer"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
-                  </button>
-                  <Link
-                    to={`/customer/country/${firstCountry.id}`}
-                    className="rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
-                  >
-                    Profile
-                  </Link>
+                <div className="mt-3 space-y-2.5 text-xs">
+                  <div className="ml-auto max-w-[85%] rounded-xl bg-[#0847BA] px-3.5 py-2 text-white">
+                    What documents do I need for Canada Student Visa?
+                  </div>
+                  <div className="max-w-[90%] rounded-xl border border-[#e7e8ec] bg-white px-3.5 py-2.5 text-[#3a3a42]">
+                    You’ll need an unconditional DLI Offer Letter (LOA), GIC & tuition proof, IELTS scorecard, and a clear SOP. Packages start at $219.
+                  </div>
                 </div>
               </div>
-            );
-          })}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 9. REAL CASE STUDIES & VERIFIED TESTIMONIALS */}
-      <section id="case-studies" className="border-y border-slate-200 bg-white py-16 lg:py-20">
+      {/* 11. VERIFIED IMMIGRATION SPECIALISTS SHOWCASE CAROUSEL */}
+      <section className="overflow-hidden bg-white py-16 lg:py-24">
         <div className="mx-auto w-full max-w-[1440px] px-[15px] md:px-[30px]">
+          {/* Centered Reference-Style Heading */}
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.2em] text-[#FE9203]">
+              <Star className="h-3 w-3 fill-[#FE9203] text-[#FE9203]" /> Regulated Specialists
+            </span>
+            <h2 className="font-display mt-3 text-3xl font-medium tracking-tight text-[#0a0a0b] sm:text-4xl lg:text-[42px]">
+              Apply for your visa with{' '}
+              <span className="font-editorial italic text-[#0847BA]">advisors</span> travelers trust
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-xs leading-relaxed text-[#5d6270] sm:text-sm">
+              Vetted RCIC, OISC, MARA, and European mobility advisors — verified by KYC and ready across 12 destinations.
+            </p>
+          </div>
+        </div>
+
+        {/* Horizontal Vertical Portrait Card Strip */}
+        <div className="mx-auto mt-10 w-full max-w-[1440px] px-[15px] md:px-[30px]">
+          <div
+            ref={advisorTrackRef}
+            className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5"
+          >
+            {[
+              {
+                id: 'card-sarah',
+                tier: 'RCIC • CANADA',
+                name: 'Sarah Thompson',
+                stat: '430+ approvals • Canada & USA',
+                image: '/images/agent-1.jpg',
+                countryId: 'canada',
+              },
+              {
+                id: 'card-arjun',
+                tier: 'OISC • UK & UAE',
+                name: 'Arjun Mehta',
+                stat: '680+ approvals • UK, Ireland & UAE',
+                image: '/images/agent-2.jpg',
+                countryId: 'united-kingdom',
+              },
+              {
+                id: 'card-chloe',
+                tier: 'MARA • OCEANIA',
+                name: 'Chloe Bennett',
+                stat: '315+ approvals • Australia & NZ',
+                image: '/images/agent-3.jpg',
+                countryId: 'australia',
+              },
+              {
+                id: 'card-elena',
+                tier: 'EU • SCHENGEN',
+                name: 'Elena Rostova',
+                stat: '410+ approvals • Germany & France',
+                image: '/images/agent-5.jpg',
+                countryId: 'germany',
+              },
+              {
+                id: 'card-lukas',
+                tier: 'RDG • GERMANY',
+                name: 'Lukas Weber',
+                stat: '290+ approvals • Swiss & Japan',
+                image: '/images/agent-4.jpg',
+                countryId: 'switzerland',
+              },
+              {
+                id: 'card-desk',
+                tier: '24H PASS',
+                name: '1-on-1 Advisory Desk',
+                stat: 'Unlock selected country • ₹499',
+                image: '/images/visa-consult.jpg',
+                countryId: 'united-states',
+              },
+            ].map((item) => (
+              <Link
+                key={item.id}
+                to={`/customer/country/${item.countryId}`}
+                className="group relative h-[350px] w-[240px] shrink-0 snap-start overflow-hidden rounded-[15px] border border-[#e7e8ec] bg-slate-900 shadow-md transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:h-[395px] sm:w-[272px]"
+              >
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent" />
+
+                {/* Top-Left Clean White Tier Pill */}
+                <span className="absolute left-3.5 top-3.5 rounded-[15px] bg-white px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-[#0847BA] shadow-sm">
+                  {item.tier}
+                </span>
+
+                {/* Bottom-Left Advisor Name & Stats */}
+                <div className="absolute inset-x-4 bottom-4 text-white">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="font-display text-lg font-medium text-white">{item.name}</h3>
+                    <BadgeCheck className="h-4 w-4 shrink-0 text-[#FE9203]" />
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-200">{item.stat}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          {/* Bottom Reference-Style Centered Carousel Controls */}
+          <div className="mt-6 flex items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                advisorTrackRef.current?.scrollBy({ left: -300, behavior: 'smooth' })
+              }
+              aria-label="Scroll advisors left"
+              className="flex h-10 w-10 items-center justify-center rounded-[15px] border border-[#e7e8ec] bg-white text-[#0a0a0b] shadow-xs transition hover:border-[#0847BA] hover:text-[#0847BA] cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <Link
+              to="/customer"
+              className="btn-brand-orange inline-flex items-center gap-2 rounded-[15px] px-6 py-3 text-xs font-medium shadow-md"
+            >
+              <span>Unlock country advisors</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+
+            <button
+              type="button"
+              onClick={() =>
+                advisorTrackRef.current?.scrollBy({ left: 300, behavior: 'smooth' })
+              }
+              aria-label="Scroll advisors right"
+              className="flex h-10 w-10 items-center justify-center rounded-[15px] border border-[#e7e8ec] bg-white text-[#0a0a0b] shadow-xs transition hover:border-[#0847BA] hover:text-[#0847BA] cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 12. REAL CASE STUDIES & VERIFIED TESTIMONIALS */}
+      <section id="case-studies" className="relative overflow-hidden border-y border-[#e7e8ec] bg-[#f6f8fc] py-16 lg:py-24">
+        <div className="lp-grid-bg opacity-60" />
+        <div className="relative mx-auto w-full max-w-[1440px] px-[15px] md:px-[30px]">
           {/* Header + Rating Summary Card */}
           <div className="grid items-center gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <span className="text-xs font-bold uppercase tracking-widest text-amber-600">
-                Verified Visa Outcomes & Reviews
+              <span className="inline-flex items-center gap-1.5 rounded-[15px] bg-[#eaf1ff] px-3 py-1 text-xs font-medium text-[#0847BA]">
+                <Star className="h-3.5 w-3.5 fill-[#FE9203] text-[#FE9203]" /> Verified Approval Stories
               </span>
-              <h2 className="mt-1 text-3xl font-extrabold text-slate-900 sm:text-4xl">
-                Trusted by Applicants & Immigration Firms Worldwide
+              <h2 className="font-display mt-3 text-3xl font-medium text-[#0a0a0b] sm:text-4xl lg:text-[42px]">
+                Trusted by <span className="text-[#0847BA]">3,420+ approved travelers</span> worldwide.
               </h2>
-              <p className="mt-2 max-w-2xl text-sm text-slate-600">
-                Real approval timelines and verified reviews from students, skilled professionals, and regulated advisory partners using VisaConnect.
+              <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#5d6270]">
+                Real visa approval timelines and verified reviews from students, skilled professionals, and global travelers who unlocked verified country advisors on VISAIGO.
               </p>
             </div>
 
-            <div className="rounded-2xl border border-blue-900/30 bg-royal-navy p-5 text-white shadow-xl lg:col-span-5">
+            <div className="bg-royal-navy rounded-[15px] p-5 text-white shadow-xl lg:col-span-5">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-3xl font-extrabold text-white">4.9</span>
-                    <div className="flex items-center gap-0.5 text-amber-400">
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <Star key={s} className="h-4 w-4 fill-amber-400 text-amber-400" />
-                      ))}
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-display text-4xl font-medium text-white">4.9</span>
+                    <div>
+                      <div className="flex items-center gap-0.5 text-[#FE9203]">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star key={s} className="h-4 w-4 fill-[#FE9203] text-[#FE9203]" />
+                        ))}
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-blue-100">
+                        Verified Traveler Rating (3,420+)
+                      </p>
                     </div>
                   </div>
-                  <p className="mt-1 text-xs text-slate-300">
-                    Based on <strong>3,420+</strong> verified consultations
-                  </p>
                 </div>
 
-                <div className="flex -space-x-2">
+                <div className="flex -space-x-2.5">
                   {[
                     '/images/client-1.jpg',
                     '/images/client-2.jpg',
@@ -1225,8 +1534,8 @@ export default function LandingPage() {
                     <img
                       key={src}
                       src={src}
-                      alt="Verified applicant"
-                      className="h-9 w-9 rounded-full border-2 border-slate-950 object-cover"
+                      alt="Verified traveler"
+                      className="h-10 w-10 rounded-[15px] border-2 border-[#0847BA] object-cover shadow-sm"
                     />
                   ))}
                 </div>
@@ -1234,97 +1543,132 @@ export default function LandingPage() {
 
               <div className="mt-4 space-y-1.5 text-[11px]">
                 {[
-                  { label: '5 ★', pct: 91 },
+                  { label: '5 ★', pct: 92 },
                   { label: '4 ★', pct: 7 },
-                  { label: '3 ★', pct: 2 },
+                  { label: '3 ★', pct: 1 },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center gap-2">
-                    <span className="w-7 font-semibold text-slate-300">{row.label}</span>
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
+                    <span className="w-7 text-blue-100">{row.label}</span>
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-[15px] bg-white/15">
                       <div
-                        className="h-full rounded-full bg-amber-400"
+                        className="h-full rounded-[15px] bg-[#FE9203]"
                         style={{ width: `${row.pct}%` }}
                       />
                     </div>
-                    <span className="w-8 text-right font-mono text-slate-400">{row.pct}%</span>
+                    <span className="w-8 text-right font-mono text-blue-100">{row.pct}%</span>
                   </div>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Interactive Featured Spotlight Carousel */}
+          {/* Interactive Spotlight Featured Approval Card */}
           {(() => {
             const featured = VISA_CASE_STUDIES[spotlightIndex % VISA_CASE_STUDIES.length];
             return (
-              <div className="mt-8 overflow-hidden rounded-3xl border border-blue-900/30 bg-gradient-to-br from-[#071126] via-[#0F244D] to-[#1A356B] p-6 text-white shadow-xl sm:p-8">
-                <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-                  <div className="max-w-3xl">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-400/30">
-                        <BadgeCheck className="h-3.5 w-3.5" /> Featured Visa Outcome
-                      </span>
-                      <span className="rounded-full bg-amber-500/20 px-3 py-1 text-[11px] font-bold text-amber-300">
-                        {featured.flag} {featured.destination} • {featured.timeline}
-                      </span>
-                    </div>
-
-                    <div className="mt-4 flex items-start gap-3">
-                      <Quote className="mt-1 h-7 w-7 shrink-0 text-amber-400/70" />
-                      <p className="font-editorial text-lg leading-relaxed text-slate-100 sm:text-xl">
-                        “{featured.quote}”
-                      </p>
-                    </div>
-
-                    <div className="mt-5 flex flex-wrap items-center gap-4">
+              <div className="bg-royal-navy mt-8 overflow-hidden rounded-[15px] p-4 text-white shadow-xl sm:p-8">
+                <div className="grid items-center gap-5 sm:gap-7 lg:grid-cols-12">
+                  {/* Large Clean Traveler Portrait Tile */}
+                  <div className="flex min-w-0 items-center gap-3.5 sm:gap-4 lg:col-span-4">
+                    <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-[15px] border-2 border-white/25 shadow-lg sm:h-40 sm:w-40">
                       <img
                         src={featured.avatar}
                         alt={featured.applicant}
-                        className="h-12 w-12 rounded-2xl border border-white/20 object-cover"
+                        className="h-full w-full object-cover"
                       />
-                      <div>
-                        <p className="text-sm font-extrabold text-white">{featured.applicant}</p>
-                        <p className="text-xs text-slate-300">
-                          {featured.origin} • {featured.visaType} • Advisor: {featured.agentName}
-                        </p>
-                      </div>
+                      <span className="absolute bottom-1.5 left-1.5 max-w-[85%] truncate rounded-[15px] bg-black/65 px-2 py-0.5 text-[9px] font-medium text-white backdrop-blur-md sm:bottom-2 sm:left-2 sm:text-[10px]">
+                        {featured.flag} {featured.destination}
+                      </span>
+                    </div>
+                    <div className="min-w-0 space-y-1 sm:space-y-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-[15px] bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-medium text-emerald-200 ring-1 ring-emerald-400/30">
+                        <BadgeCheck className="h-3 w-3 shrink-0" /> Verified Outcome
+                      </span>
+                      <h3 className="truncate font-display text-base font-medium text-white sm:text-xl">
+                        {featured.applicant}
+                      </h3>
+                      <p className="truncate text-xs text-blue-100">{featured.origin}</p>
+                      <p className="truncate text-[11px] font-medium text-[#FE9203]">
+                        {featured.visaType}
+                      </p>
+                      <p className="truncate text-[11px] text-blue-100/80">
+                        Advisor: {featured.agentName}
+                      </p>
                     </div>
                   </div>
 
-                  {/* Carousel Navigation */}
-                  <div className="flex items-center gap-2 self-end lg:self-center">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSpotlightIndex(
-                          (prev) => (prev - 1 + VISA_CASE_STUDIES.length) % VISA_CASE_STUDIES.length
-                        )
-                      }
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white transition hover:bg-white/20 cursor-pointer"
-                      aria-label="Previous testimonial"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <span className="px-2 font-mono text-xs text-slate-300">
-                      0{(spotlightIndex % VISA_CASE_STUDIES.length) + 1} / 0{VISA_CASE_STUDIES.length}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSpotlightIndex((prev) => (prev + 1) % VISA_CASE_STUDIES.length)
-                      }
-                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-slate-950 transition hover:bg-amber-400 cursor-pointer"
-                      aria-label="Next testimonial"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
+                  {/* Quote & Navigation Controls */}
+                  <div className="flex min-w-0 flex-col justify-between gap-4 border-t border-white/15 pt-4 sm:gap-5 sm:pt-5 lg:col-span-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                    <div>
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <span className="rounded-[15px] bg-[#FE9203] px-3 py-1 text-[11px] font-medium text-white">
+                          {featured.timeline} • {featured.badge}
+                        </span>
+                        <div className="flex items-center gap-1 text-[#FE9203]">
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star key={s} className="h-3.5 w-3.5 fill-[#FE9203] text-[#FE9203]" />
+                          ))}
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2.5 sm:gap-3">
+                        <Quote className="mt-1 h-5 w-5 shrink-0 text-[#FE9203] sm:h-7 sm:w-7" />
+                        <p className="font-display text-base leading-relaxed text-white sm:text-xl">
+                          “{featured.quote}”
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      {/* Clickable Story Selector Dots */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {VISA_CASE_STUDIES.map((cs, idx) => (
+                          <button
+                            key={cs.id}
+                            type="button"
+                            onClick={() => setSpotlightIndex(idx)}
+                            className={`rounded-[15px] px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
+                              idx === spotlightIndex % VISA_CASE_STUDIES.length
+                                ? 'bg-white text-[#0847BA]'
+                                : 'bg-white/10 text-blue-100 hover:bg-white/20'
+                            }`}
+                          >
+                            {cs.flag} {cs.applicant.split(' ')[0]}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSpotlightIndex(
+                              (prev) => (prev - 1 + VISA_CASE_STUDIES.length) % VISA_CASE_STUDIES.length
+                            )
+                          }
+                          className="flex h-9 w-9 items-center justify-center rounded-[15px] border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+                          aria-label="Previous testimonial"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSpotlightIndex((prev) => (prev + 1) % VISA_CASE_STUDIES.length)
+                          }
+                          className="btn-brand-orange flex h-9 w-9 items-center justify-center rounded-[15px] cursor-pointer"
+                          aria-label="Next testimonial"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
             );
           })()}
 
-          {/* Filter Tabs */}
+          {/* Filter Pills */}
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap gap-2">
               {[
@@ -1332,74 +1676,86 @@ export default function LandingPage() {
                 { id: 'Student', label: 'Student Visas' },
                 { id: 'Work', label: 'Work Permits' },
                 { id: 'Residency', label: 'PR & Golden Visas' },
-                { id: 'Agent', label: 'Partner Agencies' },
+                { id: 'Tourist', label: 'Tourist & Schengen' },
               ].map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setTestimonialFilter(tab.id)}
-                  className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                  className={`rounded-[15px] px-4 py-2 text-xs font-medium transition cursor-pointer ${
                     testimonialFilter === tab.id
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      ? 'bg-[#0847BA] text-white shadow-sm'
+                      : 'bg-white text-[#5d6270] ring-1 ring-[#e7e8ec] hover:bg-[#eaf1ff] hover:text-[#0847BA]'
                   }`}
                 >
                   {tab.label}
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-              <Award className="h-4 w-4" /> 100% Verified Passport & Partner Profiles
+            <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+              <Award className="h-4 w-4" /> 100% Verified Traveler Submissions
             </div>
           </div>
 
-          {/* Filtered Testimonials Grid */}
+          {/* 6-Card Storsee Testimonials Bento Grid */}
           <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {VISA_CASE_STUDIES.filter(
               (c) => testimonialFilter === 'All' || c.category === testimonialFilter
             ).map((cs) => (
               <div
                 key={cs.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-6 transition hover:-translate-y-0.5 hover:border-amber-300 hover:bg-white hover:shadow-lg"
+                className="storsee-card flex flex-col justify-between rounded-[15px] p-4 transition hover:-translate-y-1 hover:border-[#0847BA]/40 hover:shadow-lg sm:p-6"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-0.5">
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <Star key={s} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                      ))}
+                    <div className="flex items-center gap-2.5">
+                      <img
+                        src={cs.avatar}
+                        alt={cs.applicant}
+                        className="h-12 w-12 shrink-0 rounded-[15px] object-cover ring-2 ring-[#eaf1ff]"
+                      />
+                      <div>
+                        <div className="flex items-center gap-1">
+                          <h3 className="font-display text-sm font-medium text-[#0a0a0b]">
+                            {cs.applicant}
+                          </h3>
+                          <BadgeCheck className="h-3.5 w-3.5 text-emerald-600" />
+                        </div>
+                        <p className="text-[11px] text-[#5d6270]">
+                          {cs.origin} • {cs.date}
+                        </p>
+                      </div>
                     </div>
-                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+
+                    <span className="rounded-[15px] bg-emerald-50 px-2.5 py-1 text-[10px] font-medium text-emerald-700 ring-1 ring-emerald-200">
                       {cs.timeline}
                     </span>
                   </div>
 
-                  <p className="mt-3 text-xs font-extrabold uppercase tracking-wider text-amber-700">
-                    {cs.flag} {cs.destination} • {cs.visaType}
-                  </p>
-
-                  <p className="mt-2.5 text-xs leading-relaxed text-slate-700">“{cs.quote}”</p>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
-                  <div className="flex items-center gap-2.5">
-                    <img
-                      src={cs.avatar}
-                      alt={cs.applicant}
-                      className="h-10 w-10 rounded-xl object-cover"
-                    />
-                    <div>
-                      <div className="flex items-center gap-1">
-                        <p className="text-xs font-bold text-slate-900">{cs.applicant}</p>
-                        <BadgeCheck className="h-3.5 w-3.5 text-emerald-600" />
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        {cs.origin} • {cs.date}
-                      </p>
+                  <div className="mt-4 flex items-center justify-between gap-2 rounded-[15px] bg-[#f9fafc] px-3 py-2 text-xs">
+                    <span className="font-medium text-[#0847BA]">
+                      {cs.flag} {cs.destination} • {cs.visaType}
+                    </span>
+                    <div className="flex items-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star key={s} className="h-3 w-3 fill-[#FE9203] text-[#FE9203]" />
+                      ))}
                     </div>
                   </div>
-                  <span className="rounded-lg bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-950">
+
+                  <p className="mt-3.5 text-xs leading-relaxed text-[#3a3a42]">“{cs.quote}”</p>
+                </div>
+
+                <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#e7e8ec] pt-4">
+                  <span className="rounded-[15px] bg-[#FFF6EA] px-2.5 py-1 text-[10px] font-medium text-[#FE9203] ring-1 ring-[#FFE1B8]">
                     {cs.badge}
                   </span>
+                  <Link
+                    to={`/customer/country/${cs.countryId || 'canada'}`}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#0847BA] hover:underline"
+                  >
+                    <span>Explore {cs.destination}</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </Link>
                 </div>
               </div>
             ))}
@@ -1407,126 +1763,84 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 10. SECURITY, DOCUMENT AUDIT & COMPLIANCE SECTION */}
-      <section className="mx-auto w-full max-w-[1440px] px-[15px] py-16 md:px-[30px]">
-        <div className="bg-royal-navy overflow-hidden rounded-3xl text-white shadow-2xl">
-          <div className="grid items-center lg:grid-cols-12">
-            <div className="p-8 sm:p-12 lg:col-span-7">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300 ring-1 ring-emerald-400/30">
-                <Lock className="h-3.5 w-3.5" /> Zero-Guesswork Document Compliance
-              </span>
-              <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
-                Every Passport & Financial File Pre-Audited Before Submission.
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300">
-                Most visa refusals happen due to preventable paperwork errors—missing 28-day bank continuity, weak SOP justification, or unverified sponsorship letters. VisaConnect catches those gaps before your embassy appointment.
-              </p>
-
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                {[
-                  'Biometric passport MRZ & expiry pre-check',
-                  'Country-specific SOP & cover letter standards',
-                  'Only Admin-verified, licensed agents listed',
-                  'Direct encrypted WhatsApp case handoff',
-                ].map((pt) => (
-                  <div key={pt} className="flex items-center gap-2 text-xs text-slate-200">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                    <span>{pt}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="relative h-72 lg:col-span-5 lg:h-full">
-              <img
-                src="/images/visa-audit.jpg"
-                alt="Financial and tax document audit for visa compliance"
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent lg:bg-gradient-to-r" />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 11. DOWNLOAD THE MOBILE APP SECTION (HOME) */}
-      <section className="border-y border-blue-100 bg-gradient-to-br from-amber-50/80 via-white to-sky-50/90 py-16">
+      {/* 13. DOWNLOAD MOBILE APP SECTION */}
+      <section className="border-b border-[#e7e8ec] bg-gradient-to-br from-[#eaf1ff]/70 via-white to-[#FFF6EA]/70 py-16">
         <div className="mx-auto w-full max-w-[1440px] px-[15px] md:px-[30px]">
           <div className="grid items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-amber-400">
-                <Smartphone className="h-3.5 w-3.5" /> Mobile Companion App
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#0847BA] px-3 py-1 text-xs text-white">
+                <Smartphone className="h-3.5 w-3.5 text-[#FE9203]" /> Mobile Companion App
               </span>
-              <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-                Download the VisaConnect App on iOS, Android & Desktop
+              <h2 className="mt-4 text-3xl tracking-tight text-[#0a0a0b] sm:text-4xl">
+                Download the VISAIGO App on iOS, Android & Desktop
               </h2>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
-                Carry your verified passport status, offline embassy checklists, and 1-tap WhatsApp agent chat wherever you travel. Designed with a native bottom navigation bar on mobile.
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#5d6270]">
+                Carry your verified passport status, offline embassy checklists, AI Assistant, and 1-tap WhatsApp agent chat wherever you travel.
               </p>
 
               <div className="mt-6 grid gap-3 sm:grid-cols-3">
                 <Link
                   to="/how-to-download"
-                  className="flex items-center gap-3 rounded-2xl bg-slate-950 px-4 py-3 text-white shadow-md transition hover:bg-slate-800"
+                  className="btn-brand-blue flex items-center gap-3 rounded-2xl px-4 py-3"
                 >
-                  <Smartphone className="h-6 w-6 text-amber-400" />
+                  <Smartphone className="h-6 w-6 text-[#FE9203]" />
                   <div>
-                    <span className="block text-[10px] text-slate-400">Download for</span>
-                    <span className="text-xs font-extrabold">Android / APK</span>
+                    <span className="block text-[10px] text-blue-100">Download for</span>
+                    <span className="text-xs">Android / APK</span>
                   </div>
                 </Link>
 
                 <Link
                   to="/how-to-download"
-                  className="flex items-center gap-3 rounded-2xl bg-slate-950 px-4 py-3 text-white shadow-md transition hover:bg-slate-800"
+                  className="btn-brand-orange flex items-center gap-3 rounded-2xl px-4 py-3"
                 >
-                  <Download className="h-6 w-6 text-emerald-400" />
+                  <Download className="h-6 w-6 text-white" />
                   <div>
-                    <span className="block text-[10px] text-slate-400">Install on</span>
-                    <span className="text-xs font-extrabold">iPhone / iOS</span>
+                    <span className="block text-[10px] text-amber-50">Install on</span>
+                    <span className="text-xs">iPhone / iOS</span>
                   </div>
                 </Link>
 
                 <Link
                   to="/how-to-download"
-                  className="flex items-center gap-3 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-slate-900 shadow-sm transition hover:bg-slate-100"
+                  className="storsee-card flex items-center gap-3 rounded-2xl px-4 py-3 text-[#0a0a0b] transition hover:border-[#0847BA]"
                 >
-                  <QrCode className="h-6 w-6 text-indigo-600" />
+                  <QrCode className="h-6 w-6 text-[#0847BA]" />
                   <div>
-                    <span className="block text-[10px] text-slate-500">Step-by-Step</span>
-                    <span className="text-xs font-extrabold">How to Download →</span>
+                    <span className="block text-[10px] text-[#5d6270]">Step-by-Step</span>
+                    <span className="text-xs text-[#0847BA]">How to Download →</span>
                   </div>
                 </Link>
               </div>
             </div>
 
             <div className="lg:col-span-5">
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl">
+              <div className="storsee-card rounded-3xl p-6">
                 <div className="flex items-center gap-4">
                   <img
                     src="/images/visa-consult.jpg"
-                    alt="Visa specialist mobile support"
+                    alt="VISAIGO specialist mobile support"
                     className="h-24 w-24 rounded-2xl object-cover"
                   />
                   <div>
-                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
-                      App v2.4 Ready
+                    <span className="rounded-xl bg-emerald-100 px-2.5 py-0.5 text-[10px] text-emerald-800">
+                      VISAIGO App v2.4 Ready
                     </span>
-                    <h3 className="mt-1.5 text-base font-extrabold text-slate-900">
+                    <h3 className="mt-1.5 text-base text-[#0a0a0b]">
                       Instant Mobile Dashboard
                     </h3>
-                    <p className="mt-1 text-xs text-slate-600">
-                      Switch seamlessly between Applicant, Agent, and Admin views right from the mobile bottom bar.
+                    <p className="mt-1 text-xs text-[#5d6270]">
+                      Floating mobile dock with AI Help, Visas, Customer, and Portal Drawer.
                     </p>
                   </div>
                 </div>
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
-                  <span className="text-xs font-semibold text-slate-500">
+                <div className="mt-4 flex items-center justify-between border-t border-[#f0f1f4] pt-4">
+                  <span className="text-xs text-[#5d6270]">
                     Works offline at VFS & Embassies
                   </span>
                   <Link
                     to="/how-to-download"
-                    className="text-xs font-extrabold text-amber-600 hover:underline"
+                    className="text-xs text-[#0847BA] hover:text-[#FE9203] hover:underline"
                   >
                     Read Install Guide →
                   </Link>
@@ -1537,41 +1851,36 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 12. FAQ + FREE EMBASSY CHECKLIST CAPTURE */}
+      {/* 14. FAQ + FREE EMBASSY CHECKLIST CAPTURE */}
       <section id="faq" className="mx-auto w-full max-w-[1440px] px-[15px] py-16 md:px-[30px]">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-600">
+            <span className="text-xs uppercase tracking-widest text-[#FE9203]">
               Applicant & Partner Questions
             </span>
-            <h2 className="mt-1 text-3xl font-extrabold text-slate-900">
-              Frequently Asked Questions
-            </h2>
+            <h2 className="mt-1 text-3xl text-[#0a0a0b]">Frequently Asked Questions</h2>
 
             <div className="mt-6 space-y-3">
               {FAQS.map((item, idx) => {
                 const isOpen = openFaq === idx;
                 return (
-                  <div
-                    key={item.q}
-                    className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
-                  >
+                  <div key={item.q} className="storsee-card overflow-hidden rounded-2xl">
                     <button
                       onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                      className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-sm font-bold text-slate-900 cursor-pointer"
+                      className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-sm text-[#0a0a0b] cursor-pointer"
                     >
                       <span className="flex items-center gap-2.5">
-                        <HelpCircle className="h-4 w-4 shrink-0 text-amber-600" />
+                        <HelpCircle className="h-4 w-4 shrink-0 text-[#0847BA]" />
                         <span>{item.q}</span>
                       </span>
                       <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-slate-500 transition ${
+                        className={`h-4 w-4 shrink-0 text-[#5d6270] transition ${
                           isOpen ? 'rotate-180' : ''
                         }`}
                       />
                     </button>
                     {isOpen && (
-                      <div className="border-t border-slate-100 bg-slate-50 px-5 py-4 text-xs leading-relaxed text-slate-600">
+                      <div className="border-t border-[#e7e8ec] bg-[#f6f7f9] px-5 py-4 text-xs leading-relaxed text-[#5d6270]">
                         {item.a}
                       </div>
                     )}
@@ -1581,46 +1890,45 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Right Free Visa Checklist Lead Card */}
           <div className="lg:col-span-5">
             <div className="bg-royal-navy relative overflow-hidden rounded-3xl p-7 text-white shadow-xl sm:p-8">
               <img
                 src="/images/visa-airport.jpg"
-                alt="Global flight travel checklist"
+                alt="Global flight checklist"
                 className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
               />
               <div className="relative">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500 text-slate-950">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FE9203] text-white">
                   <GraduationCap className="h-5 w-5" />
                 </div>
-                <h3 className="mt-4 text-2xl font-extrabold">
+                <h3 className="mt-4 text-2xl">
                   Get the 2026 Country Visa Document Checklist
                 </h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                <p className="mt-2 text-xs leading-relaxed text-blue-100">
                   Receive updated financial thresholds, embassy fee tables, and SOP structures for Canada, UK, Australia, Germany, and USA.
                 </p>
 
                 <form onSubmit={handleChecklistRequest} className="mt-5 space-y-3">
-                  <div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 backdrop-blur-sm">
-                    <Mail className="h-4 w-4 text-slate-400" />
+                  <div className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 backdrop-blur-sm">
+                    <Mail className="h-4 w-4 text-blue-100" />
                     <input
                       type="email"
                       required
                       value={checklistEmail}
                       onChange={(e) => setChecklistEmail(e.target.value)}
                       placeholder="Enter your email address..."
-                      className="w-full bg-transparent text-xs text-white placeholder-slate-400 outline-none"
+                      className="w-full bg-transparent text-xs text-white placeholder-blue-100 outline-none"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-amber-500 py-3 text-xs font-extrabold text-slate-950 transition hover:bg-amber-400 cursor-pointer"
+                    className="btn-brand-orange w-full rounded-xl py-3 text-xs cursor-pointer"
                   >
                     Send Free Visa Checklist →
                   </button>
                 </form>
 
-                <p className="mt-3 text-[11px] text-slate-300">
+                <p className="mt-3 text-[11px] text-blue-100">
                   Instant digital PDF summary • Zero spam.
                 </p>
               </div>
