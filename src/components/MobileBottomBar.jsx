@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useDemo } from '../context/DemoContext';
+import CountryFlag from './CountryFlag';
 
 export default function MobileBottomBar() {
   const { pathname } = useLocation();
@@ -126,7 +127,7 @@ export default function MobileBottomBar() {
                   onClick={() => handleGo(`/customer/country/${c.id}`)}
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#e4ecfa] bg-[#f6f9ff] px-3 py-2 text-xs text-slate-800 cursor-pointer"
                 >
-                  <span>{c.flag}</span>
+                  <CountryFlag country={c} size="xs" />
                   <span>{c.name}</span>
                   <ArrowUpRight className="h-3 w-3 text-[#0847BA]" />
                 </button>

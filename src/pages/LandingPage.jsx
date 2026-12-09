@@ -23,9 +23,9 @@ import {
   Layers,
   Lock,
   Mail,
-  MapPin,
   MessageCircle,
   Plane,
+  Play,
   QrCode,
   Quote,
   ScanLine,
@@ -36,9 +36,12 @@ import {
   Star,
   Upload,
   UserCheck,
+  Video,
   Wallet,
+  X,
 } from 'lucide-react';
 import { useDemo } from '../context/DemoContext';
+import CountryFlag from '../components/CountryFlag';
 import {
   REGULATORY_STANDARDS,
   VISA_CASE_STUDIES,
@@ -83,11 +86,11 @@ const HERO_SLIDES = [
 const FAQS = [
   {
     q: 'How does VISAIGO differ from a standard travel agency?',
-    a: 'VISAIGO focuses strictly on compliant visa preparation, passport MRZ pre-verification, financial & academic document audits, AI visa Q&A, and licensed immigration advisory across 12 destinations—never generic tour packages.',
+    a: 'VISAIGO focuses strictly on compliant visa preparation, passport MRZ pre-verification, financial & academic document audits, AI visa Q&A, and licensed immigration advisory across 195 destinations—never generic tour packages.',
   },
   {
     q: 'What happens after I upload and verify my passport in the Customer Portal?',
-    a: 'Once your passport passes verification (instantly via Demo Check or Admin approval), your Verified Traveler badge unlocks detailed country packages, 24-hour Country Access, and pre-filled WhatsApp outreach to your assigned specialist.',
+    a: 'Once your passport passes verification and Admin KYC approval, your Verified Traveler badge unlocks detailed country packages, Country Access Passes, and pre-filled WhatsApp outreach to your assigned specialist.',
   },
   {
     q: 'How do Agents register, subscribe, and receive client leads?',
@@ -104,9 +107,13 @@ const FAQS = [
 ];
 
 export default function LandingPage() {
-  const { countries, showToast } = useDemo();
+  const { countries, agents, activeCustomer, initiateWhatsAppConnection, showToast } = useDemo();
   const navigate = useNavigate();
   const advisorTrackRef = useRef(null);
+
+  // Free Home Page Specialist Filter & Work Video Modal
+  const [freeServiceTab, setFreeServiceTab] = useState('all'); // 'all' | 'student_loan' | 'passport' | 'flight_ticket'
+  const [videoPreview, setVideoPreview] = useState(null);
 
   // Hero slider
   const [heroSlide, setHeroSlide] = useState(0);
@@ -148,16 +155,29 @@ export default function LandingPage() {
   const currentSlide = HERO_SLIDES[heroSlide];
   const regions = ['All', 'Europe', 'North America', 'Oceania', 'Middle East', 'Asia'];
 
-  const filteredCountries = countries.filter((c) => {
-    const matchesRegion = selectedRegion === 'All' || c.region === selectedRegion;
-    const q = searchQuery.trim().toLowerCase();
-    const matchesSearch =
-      !q ||
-      c.name.toLowerCase().includes(q) ||
-      c.city.toLowerCase().includes(q) ||
-      c.visaCategories.some((v) => v.toLowerCase().includes(q));
-    return matchesRegion && matchesSearch;
-  });
+  const openCountryCount = countries.filter((c) => c.hasActiveAgents).length;
+  const freeHomeAgents = agents.filter(
+    (a) =>
+      ['student_loan', 'passport', 'flight_ticket'].includes(a.agentType) &&
+      a.verificationStatus === 'verified' &&
+      a.subscriptionStatus === 'active'
+  );
+  const visibleFreeAgents = freeHomeAgents.filter(
+    (a) => freeServiceTab === 'all' || a.agentType === freeServiceTab
+  );
+
+  const filteredCountries = countries
+    .filter((c) => {
+      const matchesRegion = selectedRegion === 'All' || c.region === selectedRegion;
+      const q = searchQuery.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        c.name.toLowerCase().includes(q) ||
+        c.city.toLowerCase().includes(q) ||
+        (c.visaCategories || []).some((v) => v.toLowerCase().includes(q));
+      return matchesRegion && matchesSearch;
+    })
+    .sort((a, b) => (b.hasActiveAgents ? 1 : 0) - (a.hasActiveAgents ? 1 : 0));
 
   const activeCategoryObj =
     VISA_CATEGORIES_DETAIL.find((v) => v.id === activeVisaCat) ||
@@ -184,224 +204,213 @@ export default function LandingPage() {
 
   return (
     <div className="bg-white pb-16 md:pb-0">
-      {/* 1. STORSEE-STYLE CENTERED EDITORIAL HERO WITH ARCHITECTURAL GRID & AMBIENT GLOWS */}
+      {/* 1. REDESIGNED FLAGSHIP ASYMMETRIC HERO WITH 195-COUNTRY & 4-SERVICE ECOSYSTEM */}
       <section className="relative overflow-hidden border-b border-[#e7e8ec] bg-white">
         <div className="lp-grid-bg" />
-        <div className="lp-glow-blue -top-36 left-1/2 h-[520px] w-[720px] -translate-x-1/2" />
-        <div className="lp-glow-orange right-[-120px] top-20 h-[420px] w-[420px]" />
+        <div className="lp-glow-blue -top-36 left-1/3 h-[520px] w-[720px] -translate-x-1/2" />
+        <div className="lp-glow-orange right-[-100px] top-16 h-[420px] w-[420px]" />
 
-        <div className="relative mx-auto w-full max-w-[1440px] px-[15px] pb-10 pt-[100px] sm:pb-14 sm:pt-[118px] md:px-[30px] lg:pb-20 lg:pt-[134px]">
-          {/* Centered Hero Copy (Storsee Signature Layout) */}
-          <div className="reveal-up mx-auto max-w-4xl text-center">
-            <div className="inline-flex max-w-full items-center gap-2 rounded-xl border border-[#d6e4ff] bg-[#eaf1ff] px-3 py-1.5 text-[11px] text-[#0847BA] sm:px-3.5 sm:text-xs">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-[#FE9203]" />
-              <span className="truncate">{currentSlide.tag} • 12 Countries • Direct WhatsApp</span>
-            </div>
-
-            <h1 className="mt-5 text-[1.95rem] leading-[1.06] tracking-[-0.03em] text-[#0a0a0b] sm:mt-6 sm:text-5xl lg:text-[4rem]">
-              {currentSlide.title}{' '}
-              <span className="text-[#0847BA]">{currentSlide.highlight}</span>
-            </h1>
-
-            <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#5d6270] sm:mt-5 sm:text-lg">
-              Verify your passport in minutes, compare transparent visa packages across 12 destinations, ask our AI Immigration Assistant, and connect directly with licensed country specialists.
-            </p>
-
-            {/* Primary Storsee-Style Action Buttons */}
-            <div className="mt-6 flex flex-col items-stretch justify-center gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-              <Link
-                to="/customer"
-                className="btn-brand-blue inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm sm:w-auto sm:px-6"
-              >
-                <span>Register & Unlock Country</span>
-                <ArrowRight className="h-4 w-4 shrink-0" />
-              </Link>
-              <Link
-                to="/destinations"
-                className="btn-brand-orange inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm sm:w-auto sm:px-6"
-              >
-                <span>Explore 12 Countries</span>
-                <ArrowRight className="h-4 w-4 shrink-0" />
-              </Link>
-              <Link
-                to="/assistant"
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#e7e8ec] bg-white px-5 py-3.5 text-sm text-[#0a0a0b] shadow-sm transition hover:bg-[#f6f7f9] sm:w-auto"
-              >
-                <Sparkles className="h-4 w-4 shrink-0 text-[#FE9203]" />
-                <span>AI Assistant</span>
-              </Link>
-            </div>
-
-            {/* Storsee Trust Micro-Row */}
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-[#5d6270]">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-[#0847BA]" /> Passport MRZ pre-check
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-[#FE9203]" /> Admin-approved specialists
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Instant WhatsApp handoff
-              </span>
-            </div>
-          </div>
-
-          {/* Wide Product & Destination Showcase Frame (Storsee-style Framed Visual) */}
-          <div className="storsee-card mt-12 overflow-hidden rounded-3xl p-3 sm:p-5">
-            {/* Top Interactive Quick Visa Finder inside the Frame */}
-            <form
-              onSubmit={handleQuickFinder}
-              className="mb-4 grid gap-2.5 rounded-2xl border border-[#e7e8ec] bg-[#f6f7f9] p-3 lg:grid-cols-12"
-            >
-              <div className="flex items-center gap-2.5 lg:col-span-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0847BA] text-white">
-                  <Globe2 className="h-4 w-4 text-[#FE9203]" />
+        <div className="relative mx-auto w-full max-w-[1440px] px-[15px] pb-12 pt-[96px] sm:pb-16 sm:pt-[116px] md:px-[30px] lg:pb-20 lg:pt-[128px]">
+          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+            {/* Left Editorial Column */}
+            <div className="reveal-up lg:col-span-7">
+              <div className="inline-flex max-w-full items-center gap-2 rounded-xl border border-[#d6e4ff] bg-[#eaf1ff] px-3 py-1.5 text-[11px] text-[#0847BA] sm:px-3.5 sm:text-xs">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[#FE9203]" />
+                <span className="truncate">
+                  {countries.length} Global Countries • {openCountryCount} Open With Active Visa Agents
                 </span>
-                <div className="flex-1">
-                  <label className="block text-[10px] uppercase tracking-wider text-[#5d6270]">
-                    Target Destination
-                  </label>
+              </div>
+
+              <h1 className="mt-5 text-[2.1rem] leading-[1.04] tracking-[-0.03em] text-[#0a0a0b] sm:text-5xl lg:text-[3.75rem]">
+                Visas, Student Loans, Passports &amp; Flights —{' '}
+                <span className="text-[#0847BA]">One Verified Hub.</span>
+              </h1>
+
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#5d6270] sm:mt-5 sm:text-lg">
+                Verify your passport once, unlock country-specific licensed Visa Advisors across <strong>{countries.length} countries</strong>, or connect <strong>100% FREE</strong> with Student Loan, Passport &amp; Flight Ticket specialists right below.
+              </p>
+
+              {/* Quick Interactive Country Pathway Search inside Hero */}
+              <form
+                onSubmit={handleQuickFinder}
+                className="mt-6 grid gap-2.5 rounded-2xl border border-[#e7e8ec] bg-[#f8fafc] p-2.5 shadow-sm sm:grid-cols-12"
+              >
+                <div className="flex items-center gap-2.5 px-2 sm:col-span-5">
+                  <Globe2 className="h-4 w-4 shrink-0 text-[#0847BA]" />
                   <select
                     value={finderCountry}
                     onChange={(e) => setFinderCountry(e.target.value)}
-                    className="w-full bg-transparent text-xs text-[#0a0a0b] outline-none"
+                    className="w-full bg-transparent text-xs text-[#0a0a0b] outline-none sm:text-sm"
                   >
-                    {countries.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.flag} {c.name} ({c.city})
-                      </option>
-                    ))}
+                    {countries
+                      .filter((c) => c.hasActiveAgents)
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.activeAgentCount} Agents Open)
+                        </option>
+                      ))}
                   </select>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-2.5 border-[#e7e8ec] lg:col-span-4 lg:border-l lg:pl-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF6EA] text-[#FE9203]">
-                  <Layers className="h-4 w-4" />
-                </span>
-                <div className="flex-1">
-                  <label className="block text-[10px] uppercase tracking-wider text-[#5d6270]">
-                    Visa Category
-                  </label>
+                <div className="flex items-center gap-2 border-t border-[#e7e8ec] px-2 pt-2 sm:col-span-4 sm:border-l sm:border-t-0 sm:pt-0">
+                  <Layers className="h-4 w-4 shrink-0 text-[#FE9203]" />
                   <select
                     value={finderCategory}
                     onChange={(e) => setFinderCategory(e.target.value)}
                     className="w-full bg-transparent text-xs text-[#0a0a0b] outline-none"
                   >
-                    <option value="Student">Student & Academic Visa</option>
-                    <option value="Work">Skilled Work Permit</option>
-                    <option value="Residency">Permanent Residency / Golden</option>
-                    <option value="Tourist">Tourist & Business Visa</option>
+                    <option value="Student">Student Visa</option>
+                    <option value="Work">Work Permit</option>
+                    <option value="Residency">PR / Residency</option>
+                    <option value="Tourist">Tourist Visa</option>
                   </select>
                 </div>
-              </div>
 
-              <div className="flex items-center justify-end gap-2 lg:col-span-4">
-                <button
-                  type="submit"
-                  className="btn-brand-blue inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs lg:w-auto cursor-pointer"
+                <div className="sm:col-span-3">
+                  <button
+                    type="submit"
+                    className="btn-brand-blue inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs cursor-pointer"
+                  >
+                    <span>Explore</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </form>
+
+              {/* Action CTAs */}
+              <div className="mt-5 flex flex-col items-stretch gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                <Link
+                  to="/customer"
+                  className="btn-brand-blue inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm"
                 >
-                  <span>Check Visa Pathway</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
+                  <span>Register &amp; Verify Passport</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </Link>
+                <a
+                  href="#free-specialists"
+                  className="btn-brand-orange inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm"
+                >
+                  <span>Free Loan, Passport &amp; Flight Desks</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </a>
+                <Link
+                  to="/destinations"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#e7e8ec] bg-white px-4 py-3 text-sm text-[#0a0a0b] shadow-xs transition hover:bg-[#f6f7f9]"
+                >
+                  <Globe2 className="h-4 w-4 text-[#0847BA]" />
+                  <span>All {countries.length} Countries</span>
+                </Link>
               </div>
-            </form>
 
-            {/* Split Visual Slide + Floating Storsee Tags */}
-            <div className="grid gap-5 lg:grid-cols-12">
-              <div className="relative h-[280px] overflow-hidden rounded-2xl sm:h-[360px] lg:col-span-8">
-                <img
-                  src={currentSlide.image}
-                  alt={currentSlide.country}
-                  className="h-full w-full object-cover transition duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#062b73]/80 via-transparent to-transparent" />
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#5d6270]">
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-[#0847BA]" /> 5-Part KYC Verified Agents
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Free Loan / Passport / Flight Advisors
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-[#FE9203]" /> Video Showcase Portfolios
+                </span>
+              </div>
+            </div>
 
-                {/* Floating Storsee-style White Photo Tag */}
-                <div className="absolute bottom-4 left-4 flex items-center gap-3 rounded-2xl bg-white p-2.5 pr-4 shadow-[0_12px_32px_rgba(10,10,11,0.16)]">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0847BA] text-white">
-                    <MapPin className="h-4 w-4 text-[#FE9203]" />
-                  </span>
-                  <div>
-                    <p className="text-xs text-[#0a0a0b]">{currentSlide.city}</p>
-                    <p className="text-[11px] text-[#5d6270]">{currentSlide.country}</p>
+            {/* Right Visual Live Ecosystem Frame */}
+            <div className="lg:col-span-5">
+              <div className="storsee-card overflow-hidden rounded-3xl p-3 sm:p-4">
+                <div className="relative h-[230px] overflow-hidden rounded-2xl sm:h-[260px]">
+                  <img
+                    src={currentSlide.image}
+                    alt={currentSlide.country}
+                    className="h-full w-full object-cover transition duration-700"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#062b73]/85 via-[#062b73]/25 to-transparent" />
+
+                  <div className="absolute left-3.5 top-3.5 flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1 text-[11px] text-[#0a0a0b] shadow">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    <span>{openCountryCount} Open / {countries.length} Countries</span>
+                  </div>
+
+                  <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-end justify-between gap-2 text-white">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-wider text-blue-100">
+                        {currentSlide.tag}
+                      </p>
+                      <p className="font-display text-xl font-medium">
+                        {currentSlide.city} • {currentSlide.country}
+                      </p>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setHeroSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+                        className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/90 text-[#0a0a0b] cursor-pointer"
+                        aria-label="Previous"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setHeroSlide((prev) => (prev + 1) % HERO_SLIDES.length)}
+                        className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FE9203] text-white cursor-pointer"
+                        aria-label="Next"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Slide Controls */}
-                <div className="absolute bottom-4 right-4 flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setHeroSlide(
-                        (prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length
-                      )
-                    }
-                    aria-label="Previous slide"
-                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 text-[#0a0a0b] shadow hover:bg-white cursor-pointer"
+                {/* 4 Live Service Cards inside Hero */}
+                <div className="mt-3 grid grid-cols-2 gap-2.5">
+                  <Link
+                    to="/customer"
+                    className="rounded-2xl border border-[#d6e4ff] bg-[#eaf1ff]/65 p-3 transition hover:border-[#0847BA]"
                   >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHeroSlide((prev) => (prev + 1) % HERO_SLIDES.length)}
-                    aria-label="Next slide"
-                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FE9203] text-white shadow hover:bg-[#e07e00] cursor-pointer"
+                    <div className="flex items-center justify-between">
+                      <Globe2 className="h-4 w-4 text-[#0847BA]" />
+                      <span className="rounded-full bg-[#0847BA] px-2 py-0.5 text-[9px] text-white">₹499 / 24h</span>
+                    </div>
+                    <p className="mt-1.5 text-xs font-medium text-[#0a0a0b]">Visa Consultants</p>
+                    <p className="text-[10px] text-[#5d6270]">{openCountryCount} Open Countries</p>
+                  </Link>
+
+                  <Link
+                    to="/student-loan-agents"
+                    className="rounded-2xl border border-emerald-200 bg-emerald-50/65 p-3 transition hover:border-emerald-500"
                   >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
+                    <div className="flex items-center justify-between">
+                      <Landmark className="h-4 w-4 text-emerald-700" />
+                      <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[9px] text-white">FREE</span>
+                    </div>
+                    <p className="mt-1.5 text-xs font-medium text-[#0a0a0b]">Student Loan Desk</p>
+                    <p className="text-[10px] text-[#5d6270]">Direct Bank &amp; NBFCs</p>
+                  </Link>
+
+                  <Link
+                    to="/passport-agents"
+                    className="rounded-2xl border border-[#FFE1B8] bg-[#FFF6EA]/80 p-3 transition hover:border-[#FE9203]"
+                  >
+                    <div className="flex items-center justify-between">
+                      <ShieldCheck className="h-4 w-4 text-[#FE9203]" />
+                      <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[9px] text-white">FREE</span>
+                    </div>
+                    <p className="mt-1.5 text-xs font-medium text-[#0a0a0b]">Passport Agents</p>
+                    <p className="text-[10px] text-[#5d6270]">Tatkal, Fresh &amp; PCC</p>
+                  </Link>
+
+                  <Link
+                    to="/flight-ticket-agents"
+                    className="rounded-2xl border border-purple-200 bg-purple-50/70 p-3 transition hover:border-purple-500"
+                  >
+                    <div className="flex items-center justify-between">
+                      <Plane className="h-4 w-4 text-purple-700" />
+                      <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[9px] text-white">FREE</span>
+                    </div>
+                    <p className="mt-1.5 text-xs font-medium text-[#0a0a0b]">Flight Ticket Agents</p>
+                    <p className="text-[10px] text-[#5d6270]">Student Fares &amp; PNR</p>
+                  </Link>
                 </div>
-              </div>
-
-              {/* Right Customer Quick Action Stack */}
-              <div className="flex flex-col justify-between gap-3 lg:col-span-4">
-                <button
-                  onClick={() => navigate('/customer')}
-                  className="group flex flex-1 items-center justify-between rounded-2xl border border-[#d6e4ff] bg-[#eaf1ff]/70 p-4 text-left transition hover:border-[#0847BA] hover:bg-[#eaf1ff] cursor-pointer"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0847BA] text-white">
-                      <UserCheck className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <p className="text-sm text-[#0847BA]">Customer Visa Portal</p>
-                      <p className="text-xs text-[#5d6270]">Select Country → ₹499 24h Pass</p>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-[#0847BA] transition group-hover:translate-x-0.5" />
-                </button>
-
-                <button
-                  onClick={() => navigate('/assistant')}
-                  className="group flex flex-1 items-center justify-between rounded-2xl border border-[#FFE1B8] bg-[#FFF6EA]/80 p-4 text-left transition hover:border-[#FE9203] hover:bg-[#FFF6EA] cursor-pointer"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FE9203] text-white">
-                      <Bot className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <p className="text-sm text-[#0a0a0b]">AI Visa Assistant</p>
-                      <p className="text-xs text-[#5d6270]">24/7 EN/HI Instant Answers</p>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-[#FE9203] transition group-hover:translate-x-0.5" />
-                </button>
-
-                <button
-                  onClick={() => navigate('/destinations')}
-                  className="group flex flex-1 items-center justify-between rounded-2xl border border-[#e7e8ec] bg-[#f6f7f9] p-4 text-left transition hover:border-[#0a0a0b] hover:bg-white cursor-pointer"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0a0a0b] text-white">
-                      <Globe2 className="h-5 w-5 text-[#FE9203]" />
-                    </span>
-                    <div>
-                      <p className="text-sm text-[#0a0a0b]">Compare 12 Countries</p>
-                      <p className="text-xs text-[#5d6270]">Checklists, Fees & Approval</p>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-[#0a0a0b] transition group-hover:translate-x-0.5" />
-                </button>
               </div>
             </div>
           </div>
@@ -412,13 +421,13 @@ export default function LandingPage() {
       <section className="border-b border-[#e7e8ec] bg-[#f6f7f9] py-4">
         <div className="lp-marquee mx-auto w-full max-w-[1440px]">
           <div className="lp-marquee__track items-center gap-4">
-            {[...countries, ...countries].map((c, idx) => (
+            {[...countries.filter((c) => c.hasActiveAgents).slice(0, 14), ...countries.filter((c) => c.hasActiveAgents).slice(0, 14)].map((c, idx) => (
               <Link
                 key={`${c.id}-${idx}`}
                 to={`/customer/country/${c.id}`}
                 className="inline-flex shrink-0 items-center gap-2.5 rounded-xl border border-[#e7e8ec] bg-white px-4 py-2 text-xs text-[#0a0a0b] shadow-xs transition hover:border-[#0847BA]"
               >
-                <span className="text-base">{c.flag}</span>
+                <CountryFlag country={c} size="xs" />
                 <span>{c.name}</span>
                 <span className="rounded-lg bg-[#eaf1ff] px-2 py-0.5 text-[10px] text-[#0847BA]">
                   {c.approvalRate}
@@ -452,6 +461,192 @@ export default function LandingPage() {
               </div>
             );
           })}
+        </div>
+      </section>
+
+      {/* 3B. FREE HOME PAGE SPECIALISTS: STUDENT LOAN, PASSPORT & FLIGHT TICKETS */}
+      <section id="free-specialists" className="border-b border-[#e7e8ec] bg-[#f8fafc] py-14 sm:py-16">
+        <div className="mx-auto w-full max-w-[1440px] px-[15px] md:px-[30px]">
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200">
+                <CheckCircle2 className="h-3.5 w-3.5" /> 100% Free Direct Customer Access (Zero ₹499 Fee)
+              </span>
+              <h2 className="mt-2.5 text-2xl text-[#0a0a0b] sm:text-3xl">
+                Verified Student Loan, Passport &amp; Flight Ticket Specialists
+              </h2>
+              <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-[#5d6270] sm:text-sm">
+                Customers only pay ₹499 for country-locked Visa Consultants. Connect completely FREE with subscribed, 5-part KYC verified Education Loan, Passport &amp; Airfare agents — complete with business branding and work showcase videos.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'all', label: `All Free Desks (${freeHomeAgents.length})` },
+                { id: 'student_loan', label: 'Student Loan Agents' },
+                { id: 'passport', label: 'Passport Agents' },
+                { id: 'flight_ticket', label: 'Flight Ticket Agents' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setFreeServiceTab(t.id)}
+                  className={`rounded-xl px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
+                    freeServiceTab === t.id
+                      ? 'bg-[#0847BA] text-white shadow-sm'
+                      : 'border border-[#e7e8ec] bg-white text-[#5d6270] hover:text-[#0a0a0b]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Quick Links to Dedicated Category Pages */}
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <Link
+              to="/student-loan-agents"
+              className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-white px-4 py-3 text-xs transition hover:border-emerald-500 hover:shadow-sm"
+            >
+              <span className="flex items-center gap-2 font-medium text-[#0a0a0b]">
+                <Landmark className="h-4 w-4 text-emerald-700" /> Student Loan Directory
+              </span>
+              <span className="text-emerald-700">Explore Page →</span>
+            </Link>
+            <Link
+              to="/passport-agents"
+              className="flex items-center justify-between rounded-2xl border border-[#FFE1B8] bg-white px-4 py-3 text-xs transition hover:border-[#FE9203] hover:shadow-sm"
+            >
+              <span className="flex items-center gap-2 font-medium text-[#0a0a0b]">
+                <ShieldCheck className="h-4 w-4 text-[#FE9203]" /> Passport Desk Directory
+              </span>
+              <span className="text-[#FE9203]">Explore Page →</span>
+            </Link>
+            <Link
+              to="/flight-ticket-agents"
+              className="flex items-center justify-between rounded-2xl border border-purple-200 bg-white px-4 py-3 text-xs transition hover:border-purple-500 hover:shadow-sm"
+            >
+              <span className="flex items-center gap-2 font-medium text-[#0a0a0b]">
+                <Plane className="h-4 w-4 text-purple-700" /> Flight Ticket Directory
+              </span>
+              <span className="text-purple-700">Explore Page →</span>
+            </Link>
+          </div>
+
+          <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            {visibleFreeAgents.map((ag) => {
+              const typeBadge =
+                ag.agentType === 'student_loan'
+                  ? { label: 'Student Loan • FREE', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' }
+                  : ag.agentType === 'passport'
+                  ? { label: 'Passport Desk • FREE', cls: 'bg-orange-50 text-[#FE9203] ring-orange-200' }
+                  : { label: 'Flight Tickets • FREE', cls: 'bg-purple-50 text-purple-700 ring-purple-200' };
+              const firstVid = (ag.workShowcaseVideos || [])[0];
+
+              return (
+                <div
+                  key={ag.id}
+                  className="storsee-card flex flex-col justify-between overflow-hidden rounded-2xl p-4 sm:p-5 transition hover:-translate-y-1 hover:shadow-lg"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`rounded-xl px-2.5 py-1 text-[10px] font-medium ring-1 ${typeBadge.cls}`}>
+                        {typeBadge.label}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#FE9203]">
+                        <Star className="h-3.5 w-3.5 fill-[#FE9203]" /> {ag.rating}
+                      </span>
+                    </div>
+
+                    <Link to={`/specialists/${ag.id}`} className="mt-3.5 flex items-center gap-3 group/ag">
+                      <img
+                        src={ag.brandLogo || ag.avatar}
+                        alt={ag.agency}
+                        className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-[#e7e8ec]"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1">
+                          <h3 className="truncate font-display text-sm font-medium text-[#0a0a0b] group-hover/ag:text-[#0847BA]">
+                            {ag.agency}
+                          </h3>
+                          <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                        </div>
+                        <p className="truncate text-[11px] text-[#0847BA]">{ag.name}</p>
+                        <p className="truncate text-[10px] text-[#5d6270]">{ag.officeAddress}</p>
+                      </div>
+                    </Link>
+
+                    {ag.brandTagline && (
+                      <p className="mt-3 rounded-xl bg-[#f6f7f9] px-3 py-2 text-[11px] font-medium text-[#0a0a0b]">
+                        “{ag.brandTagline}”
+                      </p>
+                    )}
+
+                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[#5d6270]">
+                      {ag.bio}
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {(ag.servicesOffered || []).slice(0, 3).map((srv) => (
+                        <span
+                          key={srv}
+                          className="rounded-lg bg-[#eaf1ff] px-2 py-0.5 text-[10px] text-[#0847BA]"
+                        >
+                          {srv}
+                        </span>
+                      ))}
+                    </div>
+
+                    {firstVid && (
+                      <button
+                        type="button"
+                        onClick={() => setVideoPreview({ agent: ag, video: firstVid })}
+                        className="mt-3.5 flex w-full items-center gap-2.5 rounded-xl border border-[#e7e8ec] bg-white p-2 text-left transition hover:border-[#0847BA] cursor-pointer"
+                      >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0847BA] text-white">
+                          <Play className="h-3.5 w-3.5 fill-current" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[11px] font-medium text-[#0a0a0b]">
+                            Watch Work Video ({firstVid.duration || '01:45'})
+                          </p>
+                          <p className="truncate text-[10px] text-[#5d6270]">{firstVid.title}</p>
+                        </div>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    <Link
+                      to={`/specialists/${ag.id}`}
+                      className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#0847BA]/30 bg-white py-2.5 text-xs font-medium text-[#0847BA] transition hover:bg-[#0847BA] hover:text-white"
+                    >
+                      <span>Profile &amp; Posts</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        initiateWhatsAppConnection({
+                          customer: activeCustomer,
+                          agent: ag,
+                          country: { name: ag.officeAddress || 'India / Global' },
+                          packageInfo: { title: typeBadge.label, price: 0 },
+                          initiator: 'customer',
+                          isFreeHomeConnect: true,
+                        })
+                      }
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#25D366] py-2.5 text-xs font-medium text-slate-950 shadow-sm transition hover:bg-[#20bd5a] cursor-pointer"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      <span>WhatsApp</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
 
@@ -701,7 +896,7 @@ export default function LandingPage() {
                 to="/destinations"
                 className="text-xs text-[#0847BA] hover:underline"
               >
-                View all destinations →
+                View all {countries.length} countries →
               </Link>
             </div>
           </div>
@@ -724,7 +919,7 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredCountries.map((country) => (
+            {filteredCountries.slice(0, 12).map((country) => (
               <Link
                 key={country.id}
                 to={`/customer/country/${country.id}`}
@@ -747,8 +942,9 @@ export default function LandingPage() {
                     <span className="text-[10px] uppercase tracking-wider text-blue-100">
                       {country.region} • {country.city}
                     </span>
-                    <h3 className="text-lg text-white">
-                      {country.flag} {country.name}
+                    <h3 className="flex items-center gap-2 text-lg text-white">
+                      <CountryFlag country={country} size="md" />
+                      <span>{country.name}</span>
                     </h3>
                   </div>
                 </div>
@@ -818,7 +1014,7 @@ export default function LandingPage() {
                   >
                     {countries.map((c) => (
                       <option key={c.id} value={c.id} className="text-slate-900">
-                        {c.flag} {c.name}
+                        {c.name}
                       </option>
                     ))}
                   </select>
@@ -907,8 +1103,9 @@ export default function LandingPage() {
                 <div className="mt-6 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4 text-xs">
                   <div className="flex justify-between">
                     <span className="text-blue-200">Target Jurisdiction</span>
-                    <span className="text-white">
-                      {estCountry.flag} {estCountry.name}
+                    <span className="inline-flex items-center gap-1.5 text-white">
+                      <CountryFlag country={estCountry} size="xs" />
+                      <span>{estCountry.name}</span>
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -958,7 +1155,7 @@ export default function LandingPage() {
               </h2>
             </div>
             <Link to="/destinations" className="text-xs text-[#0847BA] hover:underline">
-              See all 12 destinations →
+              See all {countries.length || 195} destinations →
             </Link>
           </div>
 
@@ -977,8 +1174,9 @@ export default function LandingPage() {
                       className="h-9 w-9 shrink-0 rounded-lg object-cover ring-1 ring-[#e7e8ec]"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-sm text-[#0a0a0b]">
-                        {c.flag} {c.name}
+                      <p className="flex items-center gap-1.5 truncate text-sm text-[#0a0a0b]">
+                        <CountryFlag country={c} size="xs" />
+                        <span className="truncate">{c.name}</span>
                       </p>
                       <p className="truncate text-[11px] text-[#5d6270]">
                         {(c.visaCategories || []).join(' • ')}
@@ -1052,8 +1250,9 @@ export default function LandingPage() {
                           alt={c.name}
                           className="h-8 w-8 rounded-lg object-cover ring-1 ring-[#e7e8ec]"
                         />
-                        <span>
-                          {c.flag} {c.name}
+                        <span className="inline-flex items-center gap-1.5">
+                          <CountryFlag country={c} size="xs" />
+                          <span>{c.name}</span>
                         </span>
                       </div>
                     </td>
@@ -1576,8 +1775,9 @@ export default function LandingPage() {
                         alt={featured.applicant}
                         className="h-full w-full object-cover"
                       />
-                      <span className="absolute bottom-1.5 left-1.5 max-w-[85%] truncate rounded-[15px] bg-black/65 px-2 py-0.5 text-[9px] font-medium text-white backdrop-blur-md sm:bottom-2 sm:left-2 sm:text-[10px]">
-                        {featured.flag} {featured.destination}
+                      <span className="absolute bottom-1.5 left-1.5 inline-flex max-w-[85%] items-center gap-1.5 truncate rounded-[15px] bg-black/65 px-2 py-0.5 text-[9px] font-medium text-white backdrop-blur-md sm:bottom-2 sm:left-2 sm:text-[10px]">
+                        <CountryFlag iso2={featured.iso2} alt={featured.destination} size="xs" />
+                        <span className="truncate">{featured.destination}</span>
                       </span>
                     </div>
                     <div className="min-w-0 space-y-1 sm:space-y-1.5">
@@ -1626,13 +1826,14 @@ export default function LandingPage() {
                             key={cs.id}
                             type="button"
                             onClick={() => setSpotlightIndex(idx)}
-                            className={`rounded-[15px] px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 rounded-[15px] px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
                               idx === spotlightIndex % VISA_CASE_STUDIES.length
                                 ? 'bg-white text-[#0847BA]'
                                 : 'bg-white/10 text-blue-100 hover:bg-white/20'
                             }`}
                           >
-                            {cs.flag} {cs.applicant.split(' ')[0]}
+                            <CountryFlag iso2={cs.iso2} alt={cs.destination} size="xs" />
+                            <span>{cs.applicant.split(' ')[0]}</span>
                           </button>
                         ))}
                       </div>
@@ -1732,8 +1933,9 @@ export default function LandingPage() {
                   </div>
 
                   <div className="mt-4 flex items-center justify-between gap-2 rounded-[15px] bg-[#f9fafc] px-3 py-2 text-xs">
-                    <span className="font-medium text-[#0847BA]">
-                      {cs.flag} {cs.destination} • {cs.visaType}
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#0847BA]">
+                      <CountryFlag iso2={cs.iso2} alt={cs.destination} size="xs" />
+                      <span>{cs.destination} • {cs.visaType}</span>
                     </span>
                     <div className="flex items-center gap-0.5">
                       {[1, 2, 3, 4, 5].map((s) => (
@@ -1936,6 +2138,76 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+      {/* Work Showcase Video Preview Modal */}
+      {videoPreview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#e7e8ec] px-5 py-3.5">
+              <div>
+                <p className="text-sm font-medium text-[#0a0a0b]">{videoPreview.video.title}</p>
+                <p className="text-[11px] text-[#5d6270]">
+                  {videoPreview.agent.agency} • {videoPreview.agent.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVideoPreview(null)}
+                className="rounded-lg p-1.5 text-[#5d6270] hover:bg-[#f6f7f9] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="bg-slate-950">
+              {/\.(mp4|webm|mov)$/i.test(videoPreview.video.videoUrl || '') ? (
+                <video
+                  src={videoPreview.video.videoUrl}
+                  controls
+                  autoPlay
+                  className="max-h-[380px] w-full object-contain"
+                />
+              ) : (
+                <div className="relative h-64 overflow-hidden">
+                  <img
+                    src={videoPreview.video.videoUrl || '/images/visa-consult.jpg'}
+                    alt={videoPreview.video.title}
+                    className="h-full w-full object-cover opacity-80"
+                  />
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/35 p-4 text-center text-white">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FE9203] text-white shadow-lg">
+                      <Video className="h-6 w-6" />
+                    </span>
+                    <p className="mt-3 text-sm font-medium">{videoPreview.video.title}</p>
+                    <p className="mt-1 max-w-md text-xs text-slate-200">{videoPreview.video.caption}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-3 px-5 py-3.5">
+              <p className="text-xs text-[#5d6270]">{videoPreview.video.caption}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  const ag = videoPreview.agent;
+                  setVideoPreview(null);
+                  initiateWhatsAppConnection({
+                    customer: activeCustomer,
+                    agent: ag,
+                    country: { name: ag.officeAddress || 'Global' },
+                    packageInfo: { title: `${ag.agentType.replace('_', ' ')} Free Inquiry`, price: 0 },
+                    initiator: 'customer',
+                    isFreeHomeConnect: true,
+                  });
+                }}
+                className="shrink-0 rounded-xl bg-[#25D366] px-4 py-2 text-xs font-medium text-slate-950 cursor-pointer"
+              >
+                Chat on WhatsApp →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

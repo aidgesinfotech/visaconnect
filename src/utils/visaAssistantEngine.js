@@ -132,11 +132,11 @@ export function generateVisaAnswer(rawQuestion, countries = []) {
     q.includes('499')
   ) {
     return {
-      text: 'Connecting with a verified country specialist takes under 2 minutes:\n1. Sign in to the Customer Portal (or use 1-click Demo Login).\n2. Upload your passport bio-page (or click Load Demo Passport) to unlock your Verified Traveler badge.\n3. Open your destination page, review packages, or activate 24-hour Country Access (₹499 demo pass).\n4. Tap "Connect with Agent on WhatsApp" — your verified status & package details pre-fill automatically!',
+      text: 'Connecting with a verified country specialist takes under 2 minutes:\n1. Sign in or register in the Customer Portal.\n2. Upload your passport bio-page to unlock your Verified Traveler badge.\n3. Open your destination page, review packages, or activate your Country Access Pass.\n4. Tap "Connect with Agent on WhatsApp" — your verified status & package details pre-fill automatically!',
       highlights: [
         'Zero-leakage pre-verified inquiry format',
-        'Instant simulated + real wa.me WhatsApp launch',
-        'Packages start from $189 across 12 countries',
+        'Instant direct WhatsApp handoff via wa.me',
+        'Verified specialists across 195 countries',
       ],
       portalLink: { to: '/customer', label: 'Open Customer Portal →' },
       followUps: [
@@ -258,7 +258,7 @@ export function generateVisaAnswer(rawQuestion, countries = []) {
 
   if (matchedCountry) {
     return {
-      text: `${matchedCountry.flag} ${matchedCountry.name} (${matchedCountry.city}) Visa Brief:\n\n${matchedCountry.summary}\n\n• Visa Categories: ${matchedCountry.visaCategories.join(', ')}\n• Avg Processing Time: ${matchedCountry.avgProcessing}\n• Historical Readiness: ${matchedCountry.approvalRate}\n• Key Requirements: ${matchedCountry.generalRequirements.join(' • ')}\n• Consultation Packages start from $${matchedCountry.startingPrice}.`,
+      text: `${matchedCountry.name} (${matchedCountry.city}) Visa Brief:\n\n${matchedCountry.summary}\n\n• Visa Categories: ${matchedCountry.visaCategories.join(', ')}\n• Avg Processing Time: ${matchedCountry.avgProcessing}\n• Historical Readiness: ${matchedCountry.approvalRate}\n• Key Requirements: ${matchedCountry.generalRequirements.join(' • ')}\n• Consultation Packages start from $${matchedCountry.startingPrice}.`,
       highlights: matchedCountry.packages.map((p) => `${p.title}: $${p.price} (${p.timeline})`),
       countryId: matchedCountry.id,
       countryName: matchedCountry.name,
@@ -326,7 +326,7 @@ export function generateVisaAnswer(rawQuestion, countries = []) {
         'Strong home ties + clean 6-month bank flow = high approval',
         'Check exact country timelines in our Destinations directory',
       ],
-      portalLink: { to: '/destinations', label: 'Browse All 12 Destinations →' },
+      portalLink: { to: '/destinations', label: 'Browse All 195 Destinations →' },
       followUps: [
         'Why do tourist visas get rejected & how to avoid refusal?',
         'How much bank balance & ITR is needed for tourist visa?',
@@ -338,11 +338,11 @@ export function generateVisaAnswer(rawQuestion, countries = []) {
   return {
     text: `Here is how VISAIGO can help with "${rawQuestion.trim()}":\n\nEvery immigration case depends on your destination, visa purpose (Tourist, Student, Work, or Residency), financial proof, and passport validity. Tell me the specific country name (e.g., Canada, UK, Germany, Australia, USA, Dubai) or pick one of the popular topics below—or connect directly with a licensed specialist on WhatsApp!`,
     highlights: [
-      'Ask about any of 12 countries by name',
+      'Ask about any of 195 countries by name',
       'Ask about bank funds, IELTS, study gaps, or PR points',
       'Verify passport in Customer Portal for 1-on-1 WhatsApp advice',
     ],
-    portalLink: { to: '/destinations', label: 'Explore 12 Countries →' },
+    portalLink: { to: '/destinations', label: 'Explore 195 Countries →' },
     followUps: [
       'Compare Canada vs UK vs Germany for Indian students',
       'How do I verify my passport & talk to a specialist on WhatsApp?',

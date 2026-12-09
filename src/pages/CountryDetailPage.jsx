@@ -19,6 +19,7 @@ import {
   Timer,
 } from 'lucide-react';
 import { useDemo } from '../context/DemoContext';
+import CountryFlag from '../components/CountryFlag';
 import { CUSTOMER_COUNTRY_PASS_INR } from '../data/mockData';
 
 function formatCountdown(ms) {
@@ -37,10 +38,8 @@ export default function CountryDetailPage() {
     countries,
     agents,
     activeCustomer,
-    loginCustomer,
     toggleSavedDestination,
     purchaseCustomerCountryPass,
-    expireCustomerCountryPassDemo,
     getCountryPassStatus,
     initiateWhatsAppConnection,
     showToast,
@@ -56,12 +55,13 @@ export default function CountryDetailPage() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [expandedPkg, setExpandedPkg] = useState(null);
 
-  // Strictly show ONLY verified + active ₹5,000/mo subscribed agents covering THIS country
+  // Strictly show ONLY verified + active VISA specialists covering THIS country
   const specialistList = agents.filter(
     (a) =>
+      (a.agentType || 'visa') === 'visa' &&
       a.verificationStatus === 'verified' &&
       a.subscriptionStatus === 'active' &&
-      a.countries.includes(country.id)
+      (a.countries || []).includes(country.id)
   );
 
   const primaryAgent = specialistList[0] || null;
@@ -122,12 +122,12 @@ export default function CountryDetailPage() {
           </div>
 
           {!isVerifiedCustomer && (
-            <button
-              onClick={() => loginCustomer('cust-alex', true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFF6EA] px-3 py-1.5 text-xs text-[#FE9203] ring-1 ring-[#FFE1B8] hover:bg-[#FE9203] hover:text-white cursor-pointer"
+            <Link
+              to="/customer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFF6EA] px-3 py-1.5 text-xs text-[#FE9203] ring-1 ring-[#FFE1B8] hover:bg-[#FE9203] hover:text-white"
             >
-              <Sparkles className="h-3.5 w-3.5" /> Quick Demo Verify Passport
-            </button>
+              <Sparkles className="h-3.5 w-3.5" /> Register &amp; Verify Passport
+            </Link>
           )}
         </div>
       </div>
@@ -144,8 +144,9 @@ export default function CountryDetailPage() {
 
           <div className="absolute inset-x-0 bottom-0 flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-end sm:gap-4 sm:p-8">
             <div className="min-w-0">
-              <span className="inline-block max-w-full truncate rounded-xl bg-white/15 px-3 py-1 text-[11px] uppercase tracking-wider text-[#FE9203] backdrop-blur-md sm:text-xs">
-                {country.flag} {country.city} · {country.region}
+              <span className="inline-flex max-w-full items-center gap-2 truncate rounded-xl bg-white/15 px-3 py-1 text-[11px] uppercase tracking-wider text-[#FE9203] backdrop-blur-md sm:text-xs">
+                <CountryFlag country={country} size="xs" />
+                <span className="truncate">{country.city} · {country.region}</span>
               </span>
               <h1 className="mt-2 text-2xl sm:text-5xl">{country.name}</h1>
               <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-blue-100 sm:mt-2 sm:text-sm">{country.tagline}</p>
@@ -280,12 +281,6 @@ export default function CountryDetailPage() {
 
           {isAccessUnlocked ? (
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => expireCustomerCountryPassDemo(country.id)}
-                className="rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs text-white hover:bg-white/20 cursor-pointer"
-              >
-                Simulate 24h Expiry
-              </button>
               <button
                 onClick={() => handleConnectWhatsApp(country.packages[0])}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 text-xs text-slate-950 shadow-lg hover:bg-[#20bd5a] cursor-pointer"

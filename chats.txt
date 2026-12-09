@@ -1,0 +1,341 @@
+run kr
+
+The app is running live at http://localhost:3000/ (VITE v8.4.1 ready, background task npm run dev -- --port 3000 active).
+
+You can open any route directly:
+
+
+  
+Home & Public Site: http://localhost:3000/
+
+  
+Customer Portal: http://localhost:3000/customer
+
+  
+Agent Portal: http://localhost:3000/agent
+
+  
+Admin Portal: http://localhost:3000/admin
+
+  
+
+Restarted the Vite dev server on http://localhost:3000/ (VITE v8.4.1 ready in 450 ms, background daemon npm run dev -- --port 3000 active).
+
+dekh abse is conversation kaa work hum ispee kregee and haa proper run krdeee tooo
+
+The dev server is up and running cleanly at http://localhost:3000/ (VITE v8.4.1 ready, background daemon npm run dev -- --port 3000 active).
+
+Available routes ready to test:
+
+
+  
+Home & Showcase: http://localhost:3000/
+
+  
+All 12 Destinations: http://localhost:3000/destinations
+
+  
+Customer Portal (4-field Register → Photo Target Country Picker → ₹499 Pass): http://localhost:3000/customer
+
+  
+Agent Portal: http://localhost:3000/agent
+
+  
+Admin Portal: http://localhost:3000/admin
+
+  
+AI Immigration Assistant: http://localhost:3000/assistant
+
+  
+
+Tell me what you'd like to build or update next!
+
+Restarted the Vite dev server on http://localhost:3000/ (VITE v8.4.1 ready, background daemon npm run dev -- --port 3000 running). Ready whenever you want to continue.
+
+Restarted the Vite dev server on http://localhost:3000/ (VITE v8.4.1 ready in 490 ms, background daemon npm run dev -- --port 3000 active).
+
+DB_HOST=srv1386.hstgr.io
+DB_PORT=3306
+DB_USER=u739277164_visaigo
+DB_PASSWORD=Aidges@1011
+DB_NAME=u739277164_visaigo
+
+PORT=5646
+JWT_KEY=aidges
+
+
+dekh yee db use kr smjaa naa meri baat and haa ab humee demo nahi proper production leveel bananaa h and haa yee changes dekh lee tuu 
+
+"=> customer :- 
+login / register -> verification
+
+=> agent :- 
+login / register -> license , face , office video , bank detail , passport
+showcase their work with video
+branding their business
+
+
+agent for student loan
+ - subscription plan for only agent
+ - display at home page for customer for FREE
+
+agent for passport 
+ - subscription plan for only agent
+ - display at home page for customer for FREE
+
+agent for flight ticket
+ - subscription plan for only agent
+ - display at home page for customer for FREE
+
+==> add 197 countries available
+==> hero section change more better way
+"
+
+
+ab dekh dhyaan see sunnn ismee main agents hogee naa woo visaa k liyee hogee pr admin see or 3 types "agent for student loan
+ - subscription plan for only agent
+ - display at home page for customer for FREE
+
+agent for passport 
+ - subscription plan for only agent
+ - display at home page for customer for FREE
+
+agent for flight ticket
+ - subscription plan for only agent
+ - display at home page for customer for FREE
+" yee manaage hooo ske waisee doen krdeee smjaa naa chal done krdeee... and haa or ek baat yee joo agents hoge naa alag alag typee kee hogee smjaa naa and haa or ek baat proper sab kee registration fees monthly alag alag hogee and student sirf visa agent k liyee pay kregaa bakike agents usko website mee proepr dikhegee smjaa naa achal done krdee and best way mee krdeee smjaa naa chal done krdee and ekdm mast way mee smjaa naa yee all chzieee done krdeee
+
+
+pure world mee jitnee countries h sab apne db mee list krdeewith images local mee kyukii usse koi bhi visa agent koi bhi country mee aa skee and customers woh hi country select kr paaye jismee agents ho baaki ki dikhegi pr register kee bad yaa subscription lene ke bad bakiki countries locked dikhegi smjaa naa yee tarikee see proepr puraa kaa puraa project done krdeee and ekdm best way mee done krdeeee smjuaa na chaal yee chizee done krdee.. 
+
+Upgraded VISAIGO from demo state into a full Express + Hostinger MySQL + JWT production architecture with all 197 countries, 4 specialist agent categories, 5-part agent KYC + branding + video showcase, redesigned hero, and Admin fee control:
+
+1. Hostinger MySQL Backend & Auth (PORT=5646, JWT_KEY=aidges)
+
+  
+Schema, Seed & API Server: db.js, seed.js, auth.js, index.js
+  
+  
+
+  
+Connected to srv1386.hstgr.io:3306 (u739277164_visaigo), configured via .env and proxied through vite.config.js.
+
+  
+Supports real bcryptjs + JWT registration/login across Customer, Agent, and Admin roles plus local file/video uploads (/api/upload → /uploads/...).
+
+  
+Frontend state wired via DemoContext.jsx.
+
+  
+
+  
+2. All 197 Countries + Local Images & Availability Lock Rules
+
+  
+197-Country Catalog: countries197.js & local poster generator generateCountryImages.js created 197/197 local image files in public/images/countries/ (plus photorealistic JPEGs in public/images/dest-*.jpg for flagship countries).
+
+  
+Dynamic Open vs. Locked Logic:
+  
+  
+
+  
+Verified active Visa Consultants can cover any of the 197 countries.
+
+  
+On /customer and /destinations, countries with ≥ 1 active verified Visa Agent are selectable & unlockable (₹499 / 24h pass); countries with 0 active agents appear in the 197-country list marked Locked — No Active Agents Yet (POST /api/customer/select-country also enforces this server-side).
+
+  
+
+  
+3. Customer Flow (Login / Register -> Verification -> Select Available Country -> ₹499 Visa Pass)
+
+  
+Updated CustomerPortal.jsx:
+  
+  
+
+  
+New accounts created via Sign Up (Full Name, Email, WhatsApp Number, Password) enter the Verification step first (verificationStatus = 'not_submitted'), upload/verify passport details via /api/customer/verify-passport, and then choose from the visual 197-country picker.
+
+  
+Customers only pay ₹499 (24h access) for Visa Agents covering their chosen country.
+
+  
+
+  
+4. Multi-Category Agents, 5-Part KYC, Business Branding & Showcase Videos
+
+  
+Updated AgentPortal.jsx for all 4 Specialist Types:
+  
+  
+
+  
+Visa Consultant (visa — default ₹5,000/mo agent plan; customers pay ₹499/24h)
+
+  
+Student Loan Agent (student_loan — default ₹3,500/mo agent plan; FREE for customers on Home Page)
+
+  
+Passport Agent (passport — default ₹2,500/mo agent plan; FREE for customers on Home Page)
+
+  
+Flight Ticket Agent (flight_ticket — default ₹3,000/mo agent plan; FREE for customers on Home Page)
+
+  
+
+  
+5-Part KYC + Branding + Videos: Collects License (licenseNumber + file), Live Face Selfie, Office Walkthrough Video, Bank Account Details (Holder, Account No., IFSC, Bank Name), and Owner Passport; supports live Business Branding updates and publishing playable Work Showcase Videos (/api/agent/showcase-video).
+
+  
+5. Redesigned Hero & Free Home Page Directories
+
+  
+Updated LandingPage.jsx, DestinationsPage.jsx, and CountryDetailPage.jsx:
+  
+  
+
+  
+New Asymmetric Hero: Features a 197-country live finder bar alongside a 4-service live desk preview (Visa Consultants, Student Loan FREE, Passport Desk FREE, Flight Tickets FREE).
+
+  
+Free Home Showcase (#free-specialists): Displays verified active Student Loan, Passport & Flight Ticket specialists directly on Home with business branding, a Work Showcase Video player modal, and FREE WhatsApp Connect (recording leads in MySQL with passFeePaid = 0).
+
+  
+
+  
+6. Admin Console Plan Fee Control & 5-Part KYC Audit
+
+  
+Updated AdminPortal.jsx (admin@visaigo.com / Admin@2026):
+  
+  
+
+  
+Filter & inspect all 4 agent categories (5-part KYC modal + Approve/Reject).
+
+  
+Edit monthly registration/subscription fees (PUT /api/admin/plans/:agentType) independently for Visa, Student Loan, Passport, and Flight Ticket agents.
+
+  
+Monitor all 197 countries (Open vs Locked) and manage customer ID verifications & CRM leads.
+
+  
+
+  
+Verification & Running Services
+
+  
+npm run build passed (✓ built in 1.01s) and npm run lint passed with 0 errors.
+
+  
+Verified /api/health, /api/bootstrap (197 countries, 4 plans, 7 seeded agents across all 4 types), Admin/Customer JWT login, and server-side locked-country rejection (400 on afghanistan).
+
+  
+Both background servers are running cleanly:
+  
+  
+
+  
+Backend API: http://127.0.0.1:5646 (node server/index.js)
+
+  
+Frontend + Proxy: http://localhost:3000/ (npm run dev:client)
+
+  
+
+  
+demo walaa sab contents and all atoz nikaal dee smjaa naa sab production leveel pr mujee chaiyee smjaa na chal done krdeee and best krde... apis and all joo bananaa pde woo banaa pr best kr smjaa naa and haa yee niche dee rhaa hu woo hostinger kaa FTP config h jisse files upload delete sab hoo sktaa h proepr woo bhi setup kr and logo and business details and social mediaa and sab woo proper adin see updatable rkh smjaa naa chal done krde....
+
+module.exports = {
+    ftp: {
+        baseURL: "asset.sunkarseekho.com",
+        host: "145.79.213.97",
+        user: "u541604210.asset.sunkarseekho.com",
+        password: "Aidges@1011",
+        secure: false
+    },
+    uploadDir: "/public_html/"
+};
+
+Sab demo placeholders aur test shortcuts clean karke poora platform production-ready setup par shift kar diya hai, Hostinger FTP (asset.sunkarseekho.com) upload/delete aur Admin Brand/Logo/Social CMS ke saath.
+
+1. Hostinger FTP File Upload & Delete Integration
+
+  
+basic-ftp & Environment Config: package.json mein basic-ftp install kiya aur .env mein FTP_BASE_URL, FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_SECURE, aur FTP_UPLOAD_DIR configure kiye.
+
+  
+FTP Storage Layer: ftp.js add kiya (uploadBufferToFtp, deleteFromFtp, listFtpFolder) jo files ko /public_html/visaigo/<folder>/... par upload karta hai aur https://asset.sunkarseekho.com/visaigo/<folder>/... public URLs return karta hai.
+
+  
+Backend Endpoints (index.js):
+  
+  
+
+  
+POST /api/upload (memory upload → Hostinger FTP) aur DELETE /api/upload (FTP file cleanup).
+
+  
+GET /api/admin/ftp-files aur DELETE /api/admin/ftp-files live Hostinger FTP folders (branding, kyc, videos, uploads) browse aur delete karne ke liye.
+
+  
+Showcase video delete (DELETE /api/agent/showcase-video/:videoId) aur admin logo replace hone par purani FTP file automatically delete hoti hai.
+
+  
+
+  
+2. Dynamic Logo, Business Details & Social Media (Admin CMS + MySQL)
+
+  
+MySQL Schema & Seeding: db.js aur seed.js mein site_settings table (brand_name, tagline, logo_url, support_email, support_phone, whatsapp_number, office_address, footer_description, aur social links) add kiye aur /api/bootstrap, /api/admin/overview, va PUT /api/admin/settings se connect kiya.
+
+  
+Admin Console (AdminPortal.jsx): Naya Brand, Logo, Social & FTP tab (activeTab === 'settings') add kiya jahan se admin Hostinger FTP par logo upload kar sakta hai, business details / social URLs update kar sakta hai, aur live FTP files manage kar sakta hai.
+
+  
+Live UI Sync: DemoContext.jsx, Navbar.jsx, aur Footer.jsx ab MySQL siteSettings se live logo, brand name, contact details, aur social links render karte hain.
+
+  
+3. All Demo Buttons, Strings & Emails Removed
+
+  
+Login portals (CustomerPortal.jsx, AgentPortal.jsx, AdminPortal.jsx) se saare USE DEMO CREDENTIALS, Load Demo Passport, Auto-Fill Sample 5-Part KYC, Submit & Instant Demo Verify, Quick Demo Approve KYC, aur Simulate 24h Expiry buttons hata diye.
+
+  
+CountryDetailPage.jsx, WhatsAppModal.jsx, PassportPreviewCard.jsx, AssistantPage.jsx, LandingPage.jsx, HowToDownloadPage.jsx, LegalPage.jsx, aur visaAssistantEngine.js se Simulated / Demo / VisaConnect copy clean karke VISAIGO production text kiya.
+
+  
+seed.js aur mockData.js mein .demo emails/domains ko .in se replace kiya aur existing MySQL rows migrate kiye.
+
+  
+Customer & Agent file uploads ab organized FTP folders (kyc, videos, branding) mein jaate hain.
+
+  
+4. Verification Results
+
+  
+Live Server & Bootstrap API: http://127.0.0.1:5646 (Express + MySQL) aur http://localhost:3000/ (Vite dev server) live hain; GET http://localhost:3000/api/bootstrap ne 197 countries aur siteSettings (brandName: VISAIGO, logoUrl: /logo.png) return kiye.
+
+  
+Live FTP Upload / Delete Check: POST http://127.0.0.1:5646/api/upload?folder=branding ne https://asset.sunkarseekho.com/visaigo/branding/... URL return kiya, aur DELETE http://127.0.0.1:5646/api/upload ne deleted: True ke saath file delete ki.
+
+  
+Production Build & Lint: npm run build (vite build) 0 errors ke saath 970ms mein pass hua aur npm run lint (oxlint) 0 errors ke saath pass hua (sirf DemoContext.jsx mein 2 existing non-blocking React hook/fast-refresh warnings).
+
+  
+
+Servers restart ho rahe hain — backend (127.0.0.1:5646) aur Vite frontend (localhost:3000) ki live health check finish hone ka wait kar raha hoon.
+
+Server restart ke baad dono background services wapas live ho gayi hain:
+
+
+  
+Backend API (127.0.0.1:5646): Express + Hostinger MySQL + FTP server (task-1483) running hai.
+
+  
+Frontend (http://localhost:3000/): Vite dev server (task-1484) running hai.
+
+  
+Live Health Check (GET http://localhost:3000/api/bootstrap): 197 countries aur brand: VISAIGO verified return ho rahe hain.

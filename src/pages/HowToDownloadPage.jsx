@@ -21,17 +21,17 @@ const PLATFORM_GUIDES = {
   android: {
     name: 'Android (Play Store & Web App)',
     badge: 'Android 10+ • 24 MB',
-    primaryBtn: 'Download VisaConnect APK / Play Store',
+    primaryBtn: 'Download VISAIGO APK / Play Store',
     steps: [
       {
         num: '01',
-        title: 'Open VisaConnect in Chrome or Play Store',
-        desc: 'Visit VisaConnect on Google Chrome for Android or tap "Get on Google Play" from the button below.',
+        title: 'Open VISAIGO in Chrome or Play Store',
+        desc: 'Visit VISAIGO on Google Chrome for Android or tap "Get on Google Play" from the button below.',
       },
       {
         num: '02',
         title: 'Tap "Install App" or "Add to Home Screen"',
-        desc: 'Open Chrome’s top-right menu (⋮) and select "Install App" to pin VisaConnect directly to your app drawer.',
+        desc: 'Open Chrome’s top-right menu (⋮) and select "Install App" to pin VISAIGO directly to your app drawer.',
       },
       {
         num: '03',
@@ -48,17 +48,17 @@ const PLATFORM_GUIDES = {
       {
         num: '01',
         title: 'Launch Safari or App Store on iPhone',
-        desc: 'Open VisaConnect in Apple Safari (required on iOS for Web App installation) or use the App Store link.',
+        desc: 'Open VISAIGO in Apple Safari (required on iOS for Web App installation) or use the App Store link.',
       },
       {
         num: '02',
         title: 'Tap the Share Icon → "Add to Home Screen"',
-        desc: 'Tap the bottom Share button (□↑), scroll down, tap "Add to Home Screen", and confirm "VisaConnect".',
+        desc: 'Tap the bottom Share button (□↑), scroll down, tap "Add to Home Screen", and confirm "VISAIGO".',
       },
       {
         num: '03',
         title: 'Launch Full-Screen Visa Dashboard',
-        desc: 'Open VisaConnect from your iPhone Home Screen with native bottom navigation, offline checklists, and 1-tap WhatsApp connect.',
+        desc: 'Open VISAIGO from your iPhone Home Screen with native bottom navigation, offline checklists, and 1-tap WhatsApp connect.',
       },
     ],
   },
@@ -69,8 +69,8 @@ const PLATFORM_GUIDES = {
     steps: [
       {
         num: '01',
-        title: 'Open VisaConnect in Chrome or Microsoft Edge',
-        desc: 'Navigate to VisaConnect on your Windows laptop or Mac.',
+        title: 'Open VISAIGO in Chrome or Microsoft Edge',
+        desc: 'Navigate to VISAIGO on your Windows laptop or Mac.',
       },
       {
         num: '02',
@@ -107,7 +107,7 @@ export default function HowToDownloadPage() {
             to="/"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to VisaConnect Home
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to VISAIGO Home
           </Link>
           <span className="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
             v2.4 • Updated Dec 2026
@@ -124,7 +124,7 @@ export default function HowToDownloadPage() {
             </span>
             <h1 className="mt-4 text-3xl font-extrabold leading-tight sm:text-5xl">
               How to Download & Install{' '}
-              <span className="font-editorial italic text-amber-400">VisaConnect</span>
+              <span className="font-editorial italic text-amber-400">VISAIGO</span>
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-300">
               Carry your verified passport badge, embassy document checklists, visa timeline tracker, and direct specialist WhatsApp bridge in your pocket—on Android, iPhone, and Desktop.

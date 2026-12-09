@@ -1,560 +1,301 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import {
-  COUNTRIES,
-  CUSTOMER_COUNTRY_PASS_INR,
-  CUSTOMER_PASS_DURATION_MS,
-  INITIAL_AGENTS,
-  INITIAL_CUSTOMERS,
-  INITIAL_LEADS,
-  INITIAL_LOGS,
-  INITIAL_TRANSACTIONS,
-  SUBSCRIPTION_PLANS,
-} from '../data/mockData';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { COUNTRIES as FALLBACK_COUNTRIES, CUSTOMER_COUNTRY_PASS_INR } from '../data/mockData';
 
-const STORAGE_KEY = 'visaigo_demo_state_v2';
-
-const defaultState = {
-  countries: COUNTRIES,
-  agents: INITIAL_AGENTS,
-  customers: INITIAL_CUSTOMERS,
-  leads: INITIAL_LEADS,
-  logs: INITIAL_LOGS,
-  transactions: INITIAL_TRANSACTIONS,
-  // Active session pointers (null = logged out for that portal)
-  activeCustomerId: null,
-  activeAgentId: null,
-  isAdminLoggedIn: false,
-  unlockedCountries: [],
+const TOKEN_KEYS = {
+  customer: 'visaigo_customer_token',
+  agent: 'visaigo_agent_token',
+  admin: 'visaigo_admin_token',
 };
 
 const DemoContext = createContext(null);
 
-export function DemoProvider({ children }) {
-  const [state, setState] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return { ...defaultState, ...parsed };
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return defaultState;
+async function apiFetch(url, { method = 'GET', body, token, isFormData = false } = {}) {
+  const headers = {};
+  if (!isFormData) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(url, {
+    method,
+    headers,
+    body: isFormData ? body : body ? JSON.stringify(body) : undefined,
   });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
+export function DemoProvider({ children }) {
+  const [countries, setCountries] = useState(FALLBACK_COUNTRIES);
+  const [agentPlans, setAgentPlans] = useState([
+    {
+      agentType: 'visa',
+      displayName: 'Visa Consultant',
+      planTitle: 'Global Visa Partner Pro',
+      monthlyFeeInr: 5000,
+      customerAccessType: 'paid_24h',
+      customerPassFeeInr: 499,
+      description: 'Monthly partner listing across licensed countries.',
+      features: [],
+    },
+    {
+      agentType: 'student_loan',
+      displayName: 'Student Loan Specialist',
+      planTitle: 'Education Finance Partner',
+      monthlyFeeInr: 3500,
+      customerAccessType: 'free_home',
+      customerPassFeeInr: 0,
+      description: 'Displayed FREE to students on the Home Page.',
+      features: [],
+    },
+    {
+      agentType: 'passport',
+      displayName: 'Passport Agent',
+      planTitle: 'Passport Desk Partner',
+      monthlyFeeInr: 2500,
+      customerAccessType: 'free_home',
+      customerPassFeeInr: 0,
+      description: 'Displayed FREE to customers on the Home Page.',
+      features: [],
+    },
+    {
+      agentType: 'flight_ticket',
+      displayName: 'Flight Ticket Agent',
+      planTitle: 'Airfare & Itinerary Partner',
+      monthlyFeeInr: 3000,
+      customerAccessType: 'free_home',
+      customerPassFeeInr: 0,
+      description: 'Displayed FREE to travelers on the Home Page.',
+      features: [],
+    },
+  ]);
+  const [agents, setAgents] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [leads, setLeads] = useState([]);
+  const [logs, setLogs] = useState([]);
+  const [activeCustomer, setActiveCustomer] = useState(null);
+  const [activeAgent, setActiveAgent] = useState(null);
+  const [activeAdmin, setActiveAdmin] = useState(null);
+  const [siteSettings, setSiteSettings] = useState({
+    brandName: 'VISAIGO',
+    tagline: 'Fly · Travel · Settle · Thrive',
+    logoUrl: '/logo.png',
+    supportEmail: 'support@visaigo.in',
+    supportPhone: '+91 98200 11223',
+    whatsappNumber: '+919820011223',
+    officeAddress: 'Bandra Kurla Complex, Mumbai · Surat · London · Toronto',
+    footerDescription:
+      'Global visa advisory, student loans, passport assistance, and airfare desk powered by verified specialists across 195 countries.',
+    socialInstagram: 'https://instagram.com/visaigo',
+    socialLinkedin: 'https://linkedin.com/company/visaigo',
+    socialYoutube: 'https://youtube.com/@visaigo',
+    socialFacebook: 'https://facebook.com/visaigo',
+    socialX: 'https://x.com/visaigo',
+  });
+  const [loading, setLoading] = useState(true);
 
   const [toast, setToast] = useState(null);
   const [whatsappModal, setWhatsappModal] = useState(null);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [state]);
-
-  const showToast = (message, type = 'success') => {
+  const showToast = useCallback((message, type = 'success') => {
     setToast({ id: Date.now(), message, type });
     setTimeout(() => {
       setToast((prev) => (prev && Date.now() - prev.id >= 3800 ? null : prev));
     }, 4000);
-  };
+  }, []);
 
-  const addLog = (type, title, detail) => {
-    setState((prev) => ({
-      ...prev,
-      logs: [
-        {
-          id: `log-${Date.now()}`,
-          type,
-          title,
-          detail,
-          time: 'Just now',
-        },
-        ...prev.logs,
-      ],
-    }));
-  };
+  const hydrateFromBackend = useCallback(async () => {
+    try {
+      const custToken = localStorage.getItem(TOKEN_KEYS.customer);
+      const agentToken = localStorage.getItem(TOKEN_KEYS.agent);
+      const adminToken = localStorage.getItem(TOKEN_KEYS.admin);
 
-  // --- Customer Actions ---
-  const loginCustomer = (customerId, skipToVerified = false) => {
-    setState((prev) => ({
-      ...prev,
-      activeCustomerId: customerId,
-      customers: skipToVerified
-        ? prev.customers.map((c) =>
-            c.id === customerId
-              ? {
-                  ...c,
-                  verificationStatus: 'verified',
-                  uploadedFile: c.uploadedFile || 'Demo_Biometric_Passport.pdf',
-                  submittedAt: c.submittedAt || '2026-12-03',
-                }
-              : c
-          )
-        : prev.customers,
-    }));
-    showToast(
-      skipToVerified
-        ? 'Signed in with verified demo passport!'
-        : 'Demo customer signed in. Complete passport verification next.'
-    );
-  };
+      const publicBoot = await apiFetch('/api/bootstrap');
+      setCountries(publicBoot.countries || FALLBACK_COUNTRIES);
+      if (publicBoot.agentPlans?.length) setAgentPlans(publicBoot.agentPlans);
+      if (publicBoot.siteSettings) setSiteSettings(publicBoot.siteSettings);
+      setAgents(publicBoot.agents || []);
 
-  const registerDemoCustomer = (
-    name,
-    email,
-    phone,
-    password = '',
-    targetCountryId = null
-  ) => {
-    const newId = `cust-${Date.now()}`;
-    const chosenCountry = targetCountryId
-      ? state.countries.find((c) => c.id === targetCountryId) || null
-      : null;
-
-    const newCust = {
-      id: newId,
-      name: (name || 'Rohan Verma').trim(),
-      email: (email || 'rohan@example.com').trim(),
-      phone: (phone || '+91 98111 22334').trim(),
-      password: password || 'Traveler@2026',
-      nationality: 'India',
-      issuingCountry: 'India',
-      passportNumber: `DEMO${Math.floor(100000 + Math.random() * 899999)}`,
-      dob: '1997-08-19',
-      passportExpiry: '2032-09-15',
-      verificationStatus: 'verified',
-      uploadedFile: 'Traveler_KYC_Profile.pdf',
-      selectedCountryId: chosenCountry?.id || null,
-      countryPasses: {},
-      savedDestinations: chosenCountry ? [chosenCountry.id] : [],
-      submittedAt: '2026-12-06',
-    };
-
-    let nextLeads = state.leads;
-    if (chosenCountry) {
-      const matchedAgent =
-        state.agents.find(
-          (a) =>
-            a.verificationStatus === 'verified' &&
-            a.subscriptionStatus === 'active' &&
-            a.countries.includes(chosenCountry.id)
-        ) ||
-        state.agents.find(
-          (a) => a.verificationStatus === 'verified' && a.subscriptionStatus === 'active'
-        );
-
-      const capturedLead = {
-        id: `lead-${Date.now()}`,
-        customerId: newId,
-        customerName: newCust.name,
-        customerEmail: newCust.email,
-        customerPhone: newCust.phone,
-        passportNumber: newCust.passportNumber,
-        passportVerified: true,
-        countryId: chosenCountry.id,
-        countryName: chosenCountry.name,
-        packageTitle: `24h ${chosenCountry.name} Pass (Pending Payment)`,
-        packagePrice: chosenCountry.startingPrice,
-        passFeePaid: 0,
-        agentId: matchedAgent?.id || 'unassigned',
-        agentName: matchedAgent?.name || 'Pending Unlock',
-        status: 'Registered • Pass Pending',
-        createdAt: 'Just now',
-        messagePreview: `${newCust.name} registered and selected ${chosenCountry.name}. Awaiting ₹${CUSTOMER_COUNTRY_PASS_INR} pass activation.`,
-      };
-      nextLeads = [capturedLead, ...state.leads];
-    }
-
-    setState((prev) => ({
-      ...prev,
-      customers: [newCust, ...prev.customers],
-      leads: chosenCountry ? [nextLeads[0], ...prev.leads] : prev.leads,
-      activeCustomerId: newId,
-    }));
-    addLog(
-      'customer',
-      'New Customer Registered',
-      chosenCountry
-        ? `${newCust.name} (${newCust.phone}) selected ${chosenCountry.name}`
-        : `${newCust.name} (${newCust.phone}) — choosing target country`
-    );
-    showToast(
-      chosenCountry
-        ? `Welcome ${newCust.name}! Pay ₹${CUSTOMER_COUNTRY_PASS_INR} to unlock verified ${chosenCountry.name} agents.`
-        : `Account created for ${newCust.name}! Now select your target country.`
-    );
-  };
-
-  const selectCustomerCountry = (countryId) => {
-    setState((prev) => {
-      if (!prev.activeCustomerId) return prev;
-      const activeCust = prev.customers.find((c) => c.id === prev.activeCustomerId);
-      const chosenCountry = prev.countries.find((c) => c.id === countryId);
-      const hasLeadForCountry = prev.leads.some(
-        (l) => l.customerId === prev.activeCustomerId && l.countryId === countryId
-      );
-
-      let nextLeads = prev.leads;
-      if (activeCust && chosenCountry && !hasLeadForCountry) {
-        const matchedAgent =
-          prev.agents.find(
-            (a) =>
-              a.verificationStatus === 'verified' &&
-              a.subscriptionStatus === 'active' &&
-              a.countries.includes(chosenCountry.id)
-          ) ||
-          prev.agents.find(
-            (a) => a.verificationStatus === 'verified' && a.subscriptionStatus === 'active'
-          );
-
-        const leadEntry = {
-          id: `lead-${Date.now()}`,
-          customerId: activeCust.id,
-          customerName: activeCust.name,
-          customerEmail: activeCust.email,
-          customerPhone: activeCust.phone,
-          passportNumber: activeCust.passportNumber,
-          passportVerified: true,
-          countryId: chosenCountry.id,
-          countryName: chosenCountry.name,
-          packageTitle: `24h ${chosenCountry.name} Pass (Pending Payment)`,
-          packagePrice: chosenCountry.startingPrice,
-          passFeePaid: 0,
-          agentId: matchedAgent?.id || 'unassigned',
-          agentName: matchedAgent?.name || 'Pending Unlock',
-          status: 'Country Selected • Pass Pending',
-          createdAt: 'Just now',
-          messagePreview: `${activeCust.name} selected ${chosenCountry.name}. Awaiting ₹${CUSTOMER_COUNTRY_PASS_INR} 24h access unlock.`,
-        };
-        nextLeads = [leadEntry, ...prev.leads];
+      if (custToken) {
+        try {
+          const cBoot = await apiFetch('/api/bootstrap', { token: custToken });
+          if (cBoot.currentCustomer) {
+            setActiveCustomer(cBoot.currentCustomer);
+            if (cBoot.leads) setLeads(cBoot.leads);
+          } else {
+            localStorage.removeItem(TOKEN_KEYS.customer);
+          }
+        } catch {
+          localStorage.removeItem(TOKEN_KEYS.customer);
+        }
       }
 
-      return {
-        ...prev,
-        customers: prev.customers.map((c) =>
-          c.id === prev.activeCustomerId ? { ...c, selectedCountryId: countryId } : c
-        ),
-        leads: nextLeads,
-      };
+      if (agentToken) {
+        try {
+          const aBoot = await apiFetch('/api/bootstrap', { token: agentToken });
+          if (aBoot.currentAgent) {
+            setActiveAgent(aBoot.currentAgent);
+            if (!custToken && aBoot.leads) setLeads(aBoot.leads);
+          } else {
+            localStorage.removeItem(TOKEN_KEYS.agent);
+          }
+        } catch {
+          localStorage.removeItem(TOKEN_KEYS.agent);
+        }
+      }
+
+      if (adminToken) {
+        try {
+          const adm = await apiFetch('/api/admin/overview', { token: adminToken });
+          setActiveAdmin({ id: 'admin-1', name: 'Super Admin', email: 'admin@visaigo.com' });
+          setAgents(adm.agents || []);
+          setCustomers(adm.customers || []);
+          setLeads(adm.leads || []);
+          setLogs(adm.logs || []);
+          if (adm.agentPlans?.length) setAgentPlans(adm.agentPlans);
+          if (adm.siteSettings) setSiteSettings(adm.siteSettings);
+        } catch {
+          localStorage.removeItem(TOKEN_KEYS.admin);
+        }
+      }
+    } catch (err) {
+      console.error('Bootstrap failed:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    hydrateFromBackend();
+  }, [hydrateFromBackend]);
+
+  // --- Shared Hostinger FTP Upload & Delete helpers ---
+  const uploadFileToServer = async (file, folder = 'uploads') => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return apiFetch(`/api/upload?folder=${encodeURIComponent(folder)}`, {
+      method: 'POST',
+      body: fd,
+      isFormData: true,
     });
-    const chosen = state.countries.find((c) => c.id === countryId);
-    if (chosen) {
-      showToast(`Target country set to ${chosen.name}! Unlock verified agents with ₹${CUSTOMER_COUNTRY_PASS_INR}.`);
+  };
+
+  const deleteFileFromFtp = async (url) => {
+    return apiFetch('/api/upload', { method: 'DELETE', body: { url } });
+  };
+
+  // ================= CUSTOMER FLOWS =================
+  const registerCustomerAccount = async ({ name, email, phone, password }) => {
+    try {
+      const data = await apiFetch('/api/auth/customer/register', {
+        method: 'POST',
+        body: { name, email, phone, password },
+      });
+      localStorage.setItem(TOKEN_KEYS.customer, data.token);
+      setActiveCustomer(data.customer);
+      showToast(`Welcome ${data.customer.name}! Complete passport verification next.`);
+      return data.customer;
+    } catch (err) {
+      showToast(err.message, 'error');
+      throw err;
+    }
+  };
+
+  const loginCustomerWithCredentials = async (email, password) => {
+    try {
+      const data = await apiFetch('/api/auth/customer/login', {
+        method: 'POST',
+        body: { email, password },
+      });
+      localStorage.setItem(TOKEN_KEYS.customer, data.token);
+      setActiveCustomer(data.customer);
+      await hydrateFromBackend();
+      showToast(`Signed in as ${data.customer.name}.`);
+      return data.customer;
+    } catch (err) {
+      showToast(err.message, 'error');
+      throw err;
     }
   };
 
   const logoutCustomer = () => {
-    setState((prev) => ({ ...prev, activeCustomerId: null }));
+    localStorage.removeItem(TOKEN_KEYS.customer);
+    setActiveCustomer(null);
     showToast('Signed out from Customer Portal.', 'info');
   };
 
-  const submitCustomerPassport = (customerId, passportDetails, instantVerify = true) => {
-    const newStatus = instantVerify ? 'verified' : 'pending';
-    setState((prev) => ({
-      ...prev,
-      customers: prev.customers.map((c) =>
-        c.id === customerId
-          ? {
-              ...c,
-              ...passportDetails,
-              verificationStatus: newStatus,
-              submittedAt: '2026-12-03',
-            }
-          : c
-      ),
-    }));
-    const target = state.customers.find((c) => c.id === customerId);
-    addLog(
-      'passport',
-      instantVerify ? 'Passport Auto-Verified (Demo)' : 'Passport Submitted for Review',
-      `${passportDetails.name || target?.name || 'Traveler'} (${passportDetails.passportNumber})`
-    );
-    showToast(
-      instantVerify
-        ? 'Passport verified! Country details & specialists unlocked.'
-        : 'Passport uploaded! Waiting for Admin approval.'
-    );
-  };
-
-  const toggleSavedDestination = (countryId) => {
-    if (!state.activeCustomerId) return;
-    setState((prev) => ({
-      ...prev,
-      customers: prev.customers.map((c) => {
-        if (c.id !== prev.activeCustomerId) return c;
-        const exists = c.savedDestinations.includes(countryId);
-        return {
-          ...c,
-          savedDestinations: exists
-            ? c.savedDestinations.filter((id) => id !== countryId)
-            : [...c.savedDestinations, countryId],
-        };
-      }),
-    }));
-  };
-
-  const updateCustomerProfile = (customerId, updates) => {
-    setState((prev) => ({
-      ...prev,
-      customers: prev.customers.map((c) => (c.id === customerId ? { ...c, ...updates } : c)),
-    }));
-    showToast('Customer profile updated.');
-  };
-
-  // --- Agent Actions ---
-  const loginAgent = (agentId) => {
-    setState((prev) => ({ ...prev, activeAgentId: agentId }));
-    const found = state.agents.find((a) => a.id === agentId);
-    showToast(`Signed in as ${found?.name || 'Agent'}.`);
-  };
-
-  const createNewDemoAgent = ({ name, email, agency, whatsapp, countries, startAtStage }) => {
-    const id = `agent-${Date.now()}`;
-    const isVerified = startAtStage === 'active';
-    const newAgent = {
-      id,
-      name: name || 'Priya Nair',
-      email: email || 'priya@globalvisahub.demo',
-      agency: agency || 'GlobalVisa Hub Advisory',
-      avatar: '/images/agent-1.jpg',
-      whatsapp: whatsapp || '+919820011223',
-      whatsappDisplay: whatsapp || '+91 98200 11223',
-      countries: countries?.length ? countries : ['canada', 'united-kingdom', 'germany'],
-      experienceYears: 6,
-      languages: ['English', 'Hindi'],
-      licenseNumber: `VC-LIC-${Math.floor(10000 + Math.random() * 89999)}`,
-      verificationStatus: isVerified ? 'verified' : 'not_submitted',
-      subscriptionPlan: isVerified ? 'growth-pro' : null,
-      subscriptionStatus: isVerified ? 'active' : 'inactive',
-      rating: 4.9,
-      clientsHelped: isVerified ? 140 : 0,
-      bio: 'Licensed immigration consultant dedicated to transparent visa strategies and fast client communication.',
-      documents: isVerified
-        ? [
-            { name: 'Immigration_Advisory_License.pdf', type: 'Immigration License', size: '1.3 MB', uploadedAt: '2026-12-03' },
-            { name: 'Agency_Incorporation_Doc.pdf', type: 'Business Registration', size: '840 KB', uploadedAt: '2026-12-03' },
-          ]
-        : [],
-    };
-    setState((prev) => ({
-      ...prev,
-      agents: [newAgent, ...prev.agents],
-      activeAgentId: id,
-    }));
-    addLog('agent_doc', 'New Agent Registered', `${newAgent.name} (${newAgent.agency})`);
-    showToast(`Agent account ready for ${newAgent.name}!`);
-    return id;
-  };
-
-  const logoutAgent = () => {
-    setState((prev) => ({ ...prev, activeAgentId: null }));
-    showToast('Signed out from Agent Portal.', 'info');
-  };
-
-  const submitAgentDocuments = (agentId, { licenseNumber, agency, whatsapp, countries, documents }, instantVerify = false) => {
-    const newStatus = instantVerify ? 'verified' : 'pending';
-    setState((prev) => ({
-      ...prev,
-      agents: prev.agents.map((a) =>
-        a.id === agentId
-          ? {
-              ...a,
-              licenseNumber: licenseNumber || a.licenseNumber,
-              agency: agency || a.agency,
-              whatsapp: whatsapp || a.whatsapp,
-              whatsappDisplay: whatsapp || a.whatsappDisplay,
-              countries: countries?.length ? countries : a.countries,
-              documents: documents?.length ? documents : a.documents,
-              verificationStatus: newStatus,
-            }
-          : a
-      ),
-    }));
-    const agent = state.agents.find((a) => a.id === agentId);
-    addLog(
-      'agent_doc',
-      instantVerify ? 'Agent Documents Verified (Demo)' : 'Agent Documents Uploaded',
-      `${agent?.name || 'Agent'} uploaded verification documents (${licenseNumber})`
-    );
-    showToast(
-      instantVerify
-        ? 'Agent documents verified! Choose your subscription plan next.'
-        : 'Documents submitted! Admin can approve or use Demo Instant Verify.'
-    );
-  };
-
-  const verifyAgentDemo = (agentId) => {
-    setState((prev) => ({
-      ...prev,
-      agents: prev.agents.map((a) =>
-        a.id === agentId ? { ...a, verificationStatus: 'verified' } : a
-      ),
-    }));
-    const agent = state.agents.find((a) => a.id === agentId);
-    addLog('agent_verify', 'Agent Verified', `${agent?.name || 'Agent'} passed KYC & license check`);
-    showToast('Agent verified! Now select a subscription plan to unlock client leads.');
-  };
-
-  const activateAgentSubscription = (agentId, planId) => {
-    const planObj = SUBSCRIPTION_PLANS.find((p) => p.id === planId) || SUBSCRIPTION_PLANS[0];
-    const agent = state.agents.find((a) => a.id === agentId);
-    const txnRef = `AGT-${Math.floor(1000 + Math.random() * 8999)}`;
-    const newTxn = {
-      id: `txn-${Date.now()}`,
-      role: 'agent',
-      partyName: agent?.name || 'Agent Partner',
-      partyEmail: agent?.email || '',
-      partyPhone: agent?.whatsappDisplay || agent?.whatsapp || '',
-      item: `${planObj.name} (Monthly Membership)`,
-      countryName: (agent?.countries || []).join(', ') || 'Global',
-      amountInr: planObj.monthlyPrice,
-      status: 'Paid',
-      ref: txnRef,
-      createdAt: 'Just now',
-    };
-
-    setState((prev) => ({
-      ...prev,
-      agents: prev.agents.map((a) =>
-        a.id === agentId
-          ? {
-              ...a,
-              subscriptionPlan: planId,
-              subscriptionStatus: 'active',
-            }
-          : a
-      ),
-      transactions: [newTxn, ...(prev.transactions || [])],
-    }));
-    addLog(
-      'subscription',
-      `Agent Plan Activated (₹${planObj.monthlyPrice.toLocaleString('en-IN')}/mo)`,
-      `${agent?.name || 'Agent'} paid ₹${planObj.monthlyPrice.toLocaleString('en-IN')} (${txnRef}) for ${planObj.name}`
-    );
-    showToast(
-      `₹${planObj.monthlyPrice.toLocaleString('en-IN')}/mo Agent Plan activated! You are now a live verified advisor.`
-    );
-  };
-
-  const updateLeadStatus = (leadId, newStatus) => {
-    setState((prev) => ({
-      ...prev,
-      leads: prev.leads.map((l) => (l.id === leadId ? { ...l, status: newStatus } : l)),
-    }));
-    showToast(`Lead marked as "${newStatus}".`);
-  };
-
-  const updateAgentProfile = (agentId, updates) => {
-    setState((prev) => ({
-      ...prev,
-      agents: prev.agents.map((a) => (a.id === agentId ? { ...a, ...updates } : a)),
-    }));
-    addLog('agent_doc', 'Agent Profile Updated', `Updated live profile & covered countries`);
-    showToast('Agent profile & covered countries saved live!');
-  };
-
-  // --- WhatsApp Connection (Customer -> Agent or Agent -> Client) ---
-  const initiateWhatsAppConnection = ({
-    customer,
-    agent,
-    country,
-    packageInfo,
-    initiator = 'customer',
-  }) => {
-    const pkgTitle = packageInfo?.title || 'General Visa Consultation';
-    const pkgPrice = packageInfo?.price || country?.startingPrice || 249;
-    const message =
-      initiator === 'customer'
-        ? `Hello ${agent.name}, my name is ${customer?.name || 'Alex Morgan'} (Passport Verified ✅ on VisaConnect). I'm interested in ${country.name} — ${pkgTitle} ($${pkgPrice}). Let's discuss my visa application!`
-        : `Hello ${customer?.name || 'Traveler'}, this is ${agent.name} from ${agent.agency} (Verified VisaConnect Partner). I received your request for ${country?.name || 'Visa'} — ${pkgTitle}. When is a good time to chat?`;
-
-    // Record lead if customer initiated
-    if (initiator === 'customer' && customer) {
-      const existingPass = customer.countryPasses?.[country.id];
-      const newLead = {
-        id: `lead-${Date.now()}`,
-        customerId: customer.id,
-        customerName: customer.name,
-        customerEmail: customer.email,
-        customerPhone: customer.phone,
-        passportNumber: customer.passportNumber || 'N/A',
-        passportVerified: customer.verificationStatus === 'verified',
-        countryId: country.id,
-        countryName: country.name,
-        packageTitle: pkgTitle,
-        packagePrice: pkgPrice,
-        passFeePaid: existingPass?.amountPaid || CUSTOMER_COUNTRY_PASS_INR,
-        agentId: agent.id,
-        agentName: agent.name,
-        status: 'Connected via WhatsApp',
-        createdAt: 'Just now',
-        messagePreview: message,
-      };
-      setState((prev) => ({
-        ...prev,
-        leads: [newLead, ...prev.leads],
-      }));
-      addLog(
-        'whatsapp',
-        'WhatsApp Connection Initiated',
-        `${customer.name} connected with ${agent.name} for ${country.name} (${pkgTitle})`
-      );
-    }
-
-    setWhatsappModal({
-      agent,
-      customer,
-      country,
-      packageTitle: pkgTitle,
-      message,
-      initiator,
+  const submitCustomerPassport = async (_custId, passportDetails, instantVerify = true) => {
+    const token = localStorage.getItem(TOKEN_KEYS.customer);
+    const data = await apiFetch('/api/customer/verify-passport', {
+      method: 'POST',
+      token,
+      body: { ...passportDetails, instantVerify },
     });
+    setActiveCustomer(data.customer);
+    showToast(
+      data.customer.verificationStatus === 'verified'
+        ? 'Verification complete! Select your target country.'
+        : 'Verification submitted! Waiting for Admin review.'
+    );
+    return data.customer;
   };
 
-  // --- Admin Actions ---
-  const loginAdmin = () => {
-    setState((prev) => ({ ...prev, isAdminLoggedIn: true }));
-    showToast('Signed in to VisaConnect Admin Console.');
+  const selectCustomerCountry = async (countryId) => {
+    try {
+      const token = localStorage.getItem(TOKEN_KEYS.customer);
+      const data = await apiFetch('/api/customer/select-country', {
+        method: 'POST',
+        token,
+        body: { countryId },
+      });
+      setActiveCustomer(data.customer);
+      await hydrateFromBackend();
+      const chosen = countries.find((c) => c.id === countryId);
+      showToast(`Target country set to ${chosen?.name || countryId}!`);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
   };
 
-  const logoutAdmin = () => {
-    setState((prev) => ({ ...prev, isAdminLoggedIn: false }));
-    showToast('Signed out from Admin Console.', 'info');
+  const purchaseCustomerCountryPass = async (countryId) => {
+    try {
+      const token = localStorage.getItem(TOKEN_KEYS.customer);
+      const data = await apiFetch('/api/customer/purchase-pass', {
+        method: 'POST',
+        token,
+        body: { countryId },
+      });
+      setActiveCustomer(data.customer);
+      await hydrateFromBackend();
+      const chosen = countries.find((c) => c.id === countryId);
+      showToast(`₹${CUSTOMER_COUNTRY_PASS_INR} paid (${data.paymentRef})! ${chosen?.name || ''} Visa Agents unlocked for 24h.`);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
   };
 
-  const adminSetAgentVerification = (agentId, status) => {
-    setState((prev) => ({
-      ...prev,
-      agents: prev.agents.map((a) => (a.id === agentId ? { ...a, verificationStatus: status } : a)),
-    }));
-    const agent = state.agents.find((a) => a.id === agentId);
-    addLog('admin', `Agent ${status === 'verified' ? 'Approved' : 'Rejected'}`, `Admin updated ${agent?.name} to ${status}`);
-    showToast(`Agent ${agent?.name} marked as ${status}.`);
+  const expireCustomerCountryPassDemo = async (countryId) => {
+    const token = localStorage.getItem(TOKEN_KEYS.customer);
+    const data = await apiFetch('/api/customer/expire-pass', {
+      method: 'POST',
+      token,
+      body: { countryId },
+    });
+    setActiveCustomer(data.customer);
+    showToast('24-hour pass expired for testing renewal!', 'info');
   };
 
-  const adminSetCustomerVerification = (customerId, status) => {
-    setState((prev) => ({
-      ...prev,
-      customers: prev.customers.map((c) =>
-        c.id === customerId ? { ...c, verificationStatus: status } : c
-      ),
-    }));
-    const cust = state.customers.find((c) => c.id === customerId);
-    addLog('admin', `Customer Passport ${status}`, `Admin set ${cust?.name}'s passport to ${status}`);
-    showToast(`Customer ${cust?.name} marked as ${status}.`);
-  };
-
-  const adminToggleCountryPackagePrice = (countryId, newPrice) => {
-    setState((prev) => ({
-      ...prev,
-      countries: prev.countries.map((c) =>
-        c.id === countryId ? { ...c, startingPrice: Number(newPrice) || c.startingPrice } : c
-      ),
-    }));
-    showToast('Destination starting fee updated.');
+  const toggleSavedDestination = async (countryId) => {
+    const token = localStorage.getItem(TOKEN_KEYS.customer);
+    if (!token) return;
+    const data = await apiFetch('/api/customer/toggle-saved', {
+      method: 'POST',
+      token,
+      body: { countryId },
+    });
+    setActiveCustomer(data.customer);
   };
 
   const getCountryPassStatus = (customer, countryId, nowMs = Date.now()) => {
@@ -564,211 +305,374 @@ export function DemoProvider({ children }) {
     }
     const remainingMs = Math.max(0, (pass.expiresAt || 0) - nowMs);
     const active = remainingMs > 0;
-    return {
-      active,
-      expired: !active,
-      expiresAt: pass.expiresAt,
-      remainingMs,
-      pass,
-    };
+    return { active, expired: !active, expiresAt: pass.expiresAt, remainingMs, pass };
   };
 
-  const purchaseCustomerCountryPass = (countryId) => {
-    const country = state.countries.find((c) => c.id === countryId);
-    if (!country) return;
+  // ================= AGENT FLOWS =================
+  const registerAgentAccount = async ({ name, email, phone, password, agency, agentType }) => {
+    try {
+      const data = await apiFetch('/api/auth/agent/register', {
+        method: 'POST',
+        body: { name, email, phone, password, agency, agentType },
+      });
+      localStorage.setItem(TOKEN_KEYS.agent, data.token);
+      setActiveAgent(data.agent);
+      showToast(`Partner account created for ${data.agent.name}! Submit your 5-part KYC next.`);
+      return data.agent;
+    } catch (err) {
+      showToast(err.message, 'error');
+      throw err;
+    }
+  };
 
-    const currentCustomer =
-      state.customers.find((c) => c.id === state.activeCustomerId) || null;
-    if (!currentCustomer) {
-      showToast('Please register or sign in first to unlock a country.', 'info');
-      return;
+  const loginAgentWithCredentials = async (email, password) => {
+    try {
+      const data = await apiFetch('/api/auth/agent/login', {
+        method: 'POST',
+        body: { email, password },
+      });
+      localStorage.setItem(TOKEN_KEYS.agent, data.token);
+      setActiveAgent(data.agent);
+      await hydrateFromBackend();
+      showToast(`Signed in as ${data.agent.name}.`);
+      return data.agent;
+    } catch (err) {
+      showToast(err.message, 'error');
+      throw err;
+    }
+  };
+
+  const logoutAgent = () => {
+    localStorage.removeItem(TOKEN_KEYS.agent);
+    setActiveAgent(null);
+    showToast('Signed out from Agent Portal.', 'info');
+  };
+
+  const submitAgentKyc = async (payload) => {
+    const token = localStorage.getItem(TOKEN_KEYS.agent);
+    const data = await apiFetch('/api/agent/kyc', {
+      method: 'POST',
+      token,
+      body: payload,
+    });
+    setActiveAgent(data.agent);
+    await hydrateFromBackend();
+    showToast(
+      data.agent.verificationStatus === 'verified'
+        ? '5-Part KYC verified! Activate your monthly subscription plan next.'
+        : '5-Part KYC & Branding submitted! Pending Admin verification.'
+    );
+    return data.agent;
+  };
+
+  const updateAgentBranding = async (payload) => {
+    const token = localStorage.getItem(TOKEN_KEYS.agent);
+    const data = await apiFetch('/api/agent/branding', {
+      method: 'PUT',
+      token,
+      body: payload,
+    });
+    setActiveAgent(data.agent);
+    await hydrateFromBackend();
+    showToast('Business branding & covered countries updated live!');
+    return data.agent;
+  };
+
+  const addAgentShowcaseVideo = async (video) => {
+    const token = localStorage.getItem(TOKEN_KEYS.agent);
+    const data = await apiFetch('/api/agent/showcase-video', {
+      method: 'POST',
+      token,
+      body: video,
+    });
+    setActiveAgent(data.agent);
+    await hydrateFromBackend();
+    showToast('Work showcase video published live!');
+    return data.agent;
+  };
+
+  const deleteAgentShowcaseVideo = async (videoId) => {
+    const token = localStorage.getItem(TOKEN_KEYS.agent);
+    const data = await apiFetch(`/api/agent/showcase-video/${videoId}`, {
+      method: 'DELETE',
+      token,
+    });
+    setActiveAgent(data.agent);
+    await hydrateFromBackend();
+    showToast('Video removed from showcase.', 'info');
+  };
+
+  const addAgentPost = async (post) => {
+    const token = localStorage.getItem(TOKEN_KEYS.agent);
+    const data = await apiFetch('/api/agent/posts', {
+      method: 'POST',
+      token,
+      body: post,
+    });
+    setActiveAgent(data.agent);
+    await hydrateFromBackend();
+    showToast('Post published live on your public specialist page!');
+    return data.agent;
+  };
+
+  const deleteAgentPost = async (postId) => {
+    const token = localStorage.getItem(TOKEN_KEYS.agent);
+    const data = await apiFetch(`/api/agent/posts/${postId}`, {
+      method: 'DELETE',
+      token,
+    });
+    setActiveAgent(data.agent);
+    await hydrateFromBackend();
+    showToast('Post deleted.', 'info');
+  };
+
+  const activateAgentSubscription = async () => {
+    try {
+      const token = localStorage.getItem(TOKEN_KEYS.agent);
+      const data = await apiFetch('/api/agent/subscribe', {
+        method: 'POST',
+        token,
+      });
+      setActiveAgent(data.agent);
+      await hydrateFromBackend();
+      showToast(
+        `Monthly subscription active (₹${Number(data.agent.subscriptionFeeInr).toLocaleString('en-IN')}/mo)! You are now live.`
+      );
+      return data.agent;
+    } catch (err) {
+      showToast(err.message, 'error');
+      throw err;
+    }
+  };
+
+  // ================= LEADS & WHATSAPP =================
+  const initiateWhatsAppConnection = async ({
+    customer,
+    agent,
+    country,
+    packageInfo,
+    initiator = 'customer',
+    isFreeHomeConnect = false,
+  }) => {
+    const pkgTitle =
+      packageInfo?.title ||
+      (isFreeHomeConnect
+        ? `${agent.agentType.replace('_', ' ').toUpperCase()} Free Inquiry`
+        : 'Visa Consultation');
+    const pkgPrice = isFreeHomeConnect ? 0 : packageInfo?.price || country?.startingPrice || 0;
+    const countryName = country?.name || agent.brandTagline || 'Global';
+    const message =
+      initiator === 'customer'
+        ? `Hello ${agent.name} (${agent.agency}), I saw your verified profile on VISAIGO and want guidance for ${countryName} — ${pkgTitle}.`
+        : `Hello ${customer?.name || 'Traveler'}, this is ${agent.name} from ${agent.agency}. Let's discuss your request for ${countryName}.`;
+
+    if (initiator === 'customer') {
+      try {
+        await apiFetch('/api/leads', {
+          method: 'POST',
+          body: {
+            customerId: customer?.id || 'home-visitor',
+            customerName: customer?.name || 'Home Page Visitor',
+            customerEmail: customer?.email || 'guest@visaigo.in',
+            customerPhone: customer?.phone || 'Direct WhatsApp',
+            passportNumber: customer?.passportNumber || '',
+            passportVerified: customer?.verificationStatus === 'verified',
+            countryId: country?.id || '',
+            countryName,
+            agentId: agent.id,
+            agentName: agent.name,
+            agentType: agent.agentType || 'visa',
+            packageTitle: pkgTitle,
+            packagePrice: pkgPrice,
+            passFeePaid: isFreeHomeConnect ? 0 : CUSTOMER_COUNTRY_PASS_INR,
+            messagePreview: message,
+          },
+        });
+        hydrateFromBackend();
+      } catch {
+        // non-blocking lead record
+      }
     }
 
-    const now = Date.now();
-    const prevPass = currentCustomer.countryPasses?.[countryId];
-    const isRenewal = Boolean(prevPass);
-    const payRef = `PASS-${countryId.slice(0, 2).toUpperCase()}-${Math.floor(1000 + Math.random() * 8999)}`;
-
-    const matchedAgent =
-      state.agents.find(
-        (a) =>
-          a.verificationStatus === 'verified' &&
-          a.subscriptionStatus === 'active' &&
-          a.countries.includes(countryId)
-      ) || state.agents.find((a) => a.verificationStatus === 'verified' && a.subscriptionStatus === 'active');
-
-    const passRecord = {
-      unlockedAt: now,
-      expiresAt: now + CUSTOMER_PASS_DURATION_MS,
-      amountPaid: CUSTOMER_COUNTRY_PASS_INR,
-      paymentRef: payRef,
-      renewals: isRenewal ? (prevPass.renewals || 0) + 1 : 0,
-    };
-
-    const newTxn = {
-      id: `txn-${now}`,
-      role: 'customer',
-      partyName: currentCustomer.name,
-      partyEmail: currentCustomer.email,
-      partyPhone: currentCustomer.phone,
-      item: isRenewal
-        ? `24h Plan Renewed (${country.name})`
-        : `24-Hour Country Unlock Pass (${country.name})`,
-      countryName: country.name,
-      amountInr: CUSTOMER_COUNTRY_PASS_INR,
-      status: 'Paid',
-      ref: payRef,
-      createdAt: 'Just now',
-    };
-
-    const newLead = {
-      id: `lead-${now}`,
-      customerId: currentCustomer.id,
-      customerName: currentCustomer.name,
-      customerEmail: currentCustomer.email,
-      customerPhone: currentCustomer.phone,
-      passportNumber: currentCustomer.passportNumber || 'N/A',
-      passportVerified: currentCustomer.verificationStatus === 'verified',
-      countryId: country.id,
-      countryName: country.name,
-      packageTitle: isRenewal
-        ? `24h ${country.name} Plan Renewal`
-        : `24h ${country.name} Verified Agent Pass`,
-      packagePrice: country.startingPrice,
-      passFeePaid: CUSTOMER_COUNTRY_PASS_INR,
-      agentId: matchedAgent?.id || 'unassigned',
-      agentName: matchedAgent?.name || 'Verified Advisor',
-      status: isRenewal ? '24h Pass Renewed' : '24h Pass Paid',
-      createdAt: 'Just now',
-      messagePreview: `${currentCustomer.name} paid ₹${CUSTOMER_COUNTRY_PASS_INR} (${payRef}) to unlock ${country.name} verified agents for 24 hours.`,
-    };
-
-    setState((prev) => ({
-      ...prev,
-      customers: prev.customers.map((c) =>
-        c.id === currentCustomer.id
-          ? {
-              ...c,
-              selectedCountryId: countryId,
-              countryPasses: {
-                ...(c.countryPasses || {}),
-                [countryId]: passRecord,
-              },
-            }
-          : c
-      ),
-      transactions: [newTxn, ...(prev.transactions || [])],
-      leads: [newLead, ...prev.leads],
-    }));
-
-    addLog(
-      'access',
-      isRenewal ? `24h Pass Renewed (${country.name})` : `24h Country Pass Paid (${country.name})`,
-      `${currentCustomer.name} paid ₹${CUSTOMER_COUNTRY_PASS_INR} (${payRef}) — ${country.name} agents unlocked for 24 hours`
-    );
-    showToast(
-      isRenewal
-        ? `${country.name} 24-hour pass renewed! Verified agents unlocked again.`
-        : `₹${CUSTOMER_COUNTRY_PASS_INR} paid! ${country.name} specialists unlocked for 24 hours.`
-    );
-  };
-
-  const expireCustomerCountryPassDemo = (countryId) => {
-    const country = state.countries.find((c) => c.id === countryId);
-    setState((prev) => {
-      if (!prev.activeCustomerId) return prev;
-      return {
-        ...prev,
-        customers: prev.customers.map((c) => {
-          if (c.id !== prev.activeCustomerId) return c;
-          const prevPass = c.countryPasses?.[countryId] || {
-            unlockedAt: Date.now() - CUSTOMER_PASS_DURATION_MS,
-            amountPaid: CUSTOMER_COUNTRY_PASS_INR,
-            paymentRef: 'PASS-DEMO',
-            renewals: 0,
-          };
-          return {
-            ...c,
-            countryPasses: {
-              ...(c.countryPasses || {}),
-              [countryId]: {
-                ...prevPass,
-                expiresAt: Date.now() - 1000,
-              },
-            },
-          };
-        }),
-      };
+    setWhatsappModal({
+      agent,
+      customer,
+      country: country || { name: countryName },
+      packageTitle: pkgTitle,
+      message,
+      initiator,
     });
-    addLog(
-      'access',
-      `24h Pass Expired (${country?.name || countryId})`,
-      '24-hour access window ended — plan renewal required to view agents'
-    );
-    showToast(
-      `24-hour pass for ${country?.name || countryId} has expired. Pay ₹${CUSTOMER_COUNTRY_PASS_INR} to renew!`,
-      'info'
-    );
   };
 
-  const unlockCountryAccessDemo = (countryId) => {
-    purchaseCustomerCountryPass(countryId);
+  const updateLeadStatus = async (leadId, status) => {
+    await apiFetch(`/api/leads/${leadId}/status`, {
+      method: 'PATCH',
+      body: { status },
+    });
+    setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status } : l)));
+    showToast(`Lead marked as "${status}".`);
   };
 
-  const resetDemo = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    setState(defaultState);
-    setWhatsappModal(null);
-    showToast('All demo data reset to fresh default state!', 'info');
+  // ================= ADMIN FLOWS =================
+  const refreshAdminOverview = useCallback(async () => {
+    const token = localStorage.getItem(TOKEN_KEYS.admin);
+    if (!token) return;
+    const adm = await apiFetch('/api/admin/overview', { token });
+    setAgents(adm.agents || []);
+    setCustomers(adm.customers || []);
+    setLeads(adm.leads || []);
+    setLogs(adm.logs || []);
+    if (adm.agentPlans?.length) setAgentPlans(adm.agentPlans);
+    if (adm.siteSettings) setSiteSettings(adm.siteSettings);
+  }, []);
+
+  const adminUpdateSiteSettings = async (payload) => {
+    const token = localStorage.getItem(TOKEN_KEYS.admin);
+    const data = await apiFetch('/api/admin/settings', {
+      method: 'PUT',
+      token,
+      body: payload,
+    });
+    if (data.siteSettings) setSiteSettings(data.siteSettings);
+    await refreshAdminOverview();
+    showToast('Brand logo, business details & social links updated live!');
+    return data.siteSettings;
   };
 
-  const activeCustomer =
-    state.customers.find((c) => c.id === state.activeCustomerId) || null;
-  const activeAgent = state.agents.find((a) => a.id === state.activeAgentId) || null;
-  const activeUnlockedCountries = activeCustomer
-    ? Object.keys(activeCustomer.countryPasses || {}).filter(
-        (cid) => Boolean(activeCustomer.countryPasses[cid]?.expiresAt)
-      )
-    : [];
+  const listAdminFtpFiles = async (folder = 'uploads') => {
+    const token = localStorage.getItem(TOKEN_KEYS.admin);
+    return apiFetch(`/api/admin/ftp-files?folder=${encodeURIComponent(folder)}`, { token });
+  };
+
+  const deleteAdminFtpFile = async (url) => {
+    const token = localStorage.getItem(TOKEN_KEYS.admin);
+    const res = await apiFetch('/api/admin/ftp-files', {
+      method: 'DELETE',
+      token,
+      body: { url },
+    });
+    showToast('File deleted from Hostinger FTP!', 'info');
+    return res;
+  };
+
+  const loginAdminWithCredentials = async (email, password) => {
+    try {
+      const data = await apiFetch('/api/auth/admin/login', {
+        method: 'POST',
+        body: { email, password },
+      });
+      localStorage.setItem(TOKEN_KEYS.admin, data.token);
+      setActiveAdmin(data.admin);
+      await refreshAdminOverview();
+      showToast('Signed in to VISAIGO Admin Console.');
+      return data.admin;
+    } catch (err) {
+      showToast(err.message, 'error');
+      throw err;
+    }
+  };
+
+  const logoutAdmin = () => {
+    localStorage.removeItem(TOKEN_KEYS.admin);
+    setActiveAdmin(null);
+    hydrateFromBackend();
+    showToast('Signed out from Admin Console.', 'info');
+  };
+
+  const adminSetAgentVerification = async (agentId, status) => {
+    const token = localStorage.getItem(TOKEN_KEYS.admin);
+    const decision = status === 'verified' ? 'approve' : 'reject';
+    await apiFetch('/api/admin/verify-agent', {
+      method: 'POST',
+      token,
+      body: { agentId, decision },
+    });
+    await refreshAdminOverview();
+    await hydrateFromBackend();
+    showToast(`Agent KYC ${status}.`);
+  };
+
+  const adminSetCustomerVerification = async (customerId, status) => {
+    const token = localStorage.getItem(TOKEN_KEYS.admin);
+    const decision = status === 'verified' ? 'approve' : 'reject';
+    await apiFetch('/api/admin/verify-customer', {
+      method: 'POST',
+      token,
+      body: { customerId, decision },
+    });
+    await refreshAdminOverview();
+    showToast(`Customer KYC ${status}.`);
+  };
+
+  const adminUpdateAgentPlan = async (agentType, payload) => {
+    const token = localStorage.getItem(TOKEN_KEYS.admin);
+    const data = await apiFetch(`/api/admin/plans/${agentType}`, {
+      method: 'PUT',
+      token,
+      body: payload,
+    });
+    setAgentPlans((prev) => prev.map((p) => (p.agentType === agentType ? data.plan : p)));
+    await refreshAdminOverview();
+    showToast(`${data.plan.displayName} monthly plan updated to ₹${data.plan.monthlyFeeInr.toLocaleString('en-IN')}/mo!`);
+  };
 
   return (
     <DemoContext.Provider
       value={{
-        ...state,
-        unlockedCountries: activeUnlockedCountries,
+        loading,
+        countries,
+        agentPlans,
+        agents,
+        customers,
+        leads,
+        logs,
+        siteSettings,
         activeCustomer,
         activeAgent,
+        activeAdmin,
+        isAdminLoggedIn: Boolean(activeAdmin),
         toast,
         setToast,
         showToast,
         whatsappModal,
         setWhatsappModal,
-        loginCustomer,
-        registerDemoCustomer,
+        uploadFileToServer,
+        deleteFileFromFtp,
+        hydrateFromBackend,
+        // Customer
+        registerCustomerAccount,
+        loginCustomerWithCredentials,
+        logoutCustomer,
+        submitCustomerPassport,
         selectCustomerCountry,
         purchaseCustomerCountryPass,
         expireCustomerCountryPassDemo,
-        getCountryPassStatus,
-        logoutCustomer,
-        submitCustomerPassport,
         toggleSavedDestination,
-        updateCustomerProfile,
-        loginAgent,
-        createNewDemoAgent,
+        getCountryPassStatus,
+        // Agent
+        registerAgentAccount,
+        loginAgentWithCredentials,
         logoutAgent,
-        submitAgentDocuments,
-        verifyAgentDemo,
+        submitAgentKyc,
+        updateAgentBranding,
+        addAgentShowcaseVideo,
+        deleteAgentShowcaseVideo,
+        addAgentPost,
+        deleteAgentPost,
         activateAgentSubscription,
-        updateAgentProfile,
-        updateLeadStatus,
+        // Leads & WhatsApp
         initiateWhatsAppConnection,
-        loginAdmin,
+        updateLeadStatus,
+        // Admin
+        loginAdminWithCredentials,
         logoutAdmin,
+        refreshAdminOverview,
         adminSetAgentVerification,
         adminSetCustomerVerification,
-        adminToggleCountryPackagePrice,
-        unlockCountryAccessDemo,
-        resetDemo,
+        adminUpdateAgentPlan,
+        adminUpdateSiteSettings,
+        listAdminFtpFiles,
+        deleteAdminFtpFile,
       }}
     >
       {children}

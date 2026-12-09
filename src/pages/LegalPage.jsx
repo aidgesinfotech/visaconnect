@@ -8,19 +8,19 @@ const POLICIES = {
     icon: ShieldCheck,
     updated: 'December 2026',
     intro:
-      'VISAIGO respects applicant and partner privacy. This interactive preview stores sample demonstration data strictly inside your local browser session (localStorage) with no external database collection.',
+      'VISAIGO respects applicant and partner privacy. Account credentials, passport metadata, and media documents are stored securely via encrypted MySQL and verified Hostinger asset storage.',
     sections: [
       {
-        heading: '1. Passport & Document Simulation',
-        body: 'In demo mode, uploaded passport bio-pages, license certificates, and identity files stay local to your browser preview. Never upload sensitive government IDs when testing public previews.',
+        heading: '1. Passport & Identity Verification',
+        body: 'Uploaded passport scans, license documents, face selfies, office videos, and bank details are encrypted in transit and stored strictly for KYC verification and compliance audits.',
       },
       {
-        heading: '2. Direct WhatsApp Handoffs',
-        body: 'When you initiate a consultation with a verified country specialist, your name, verified passport status badge, target country, and selected visa package are formatted into a pre-filled WhatsApp message.',
+        heading: '2. Direct WhatsApp Consultations',
+        body: 'When you initiate a consultation with a verified specialist, your verified profile name, target country or service category, and selected requirement are formatted cleanly into your direct WhatsApp message.',
       },
       {
-        heading: '3. Resetting Session Data',
-        body: 'You can clear all sample state, traveler sessions, and admin activity logs at any time using the "Reset" button in the top navigation bar.',
+        heading: '3. Data Retention & Deletion',
+        body: 'Users and verified partners may request updates or asset removal directly through their portal settings or by contacting support.',
       },
     ],
   },

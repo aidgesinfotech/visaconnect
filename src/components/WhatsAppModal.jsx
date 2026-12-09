@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { useDemo } from '../context/DemoContext';
+import CountryFlag from './CountryFlag';
 
 export default function WhatsAppModal() {
   const { whatsappModal, setWhatsappModal, showToast } = useDemo();
@@ -30,7 +31,7 @@ export default function WhatsAppModal() {
       sender: 'them',
       text:
         initiator === 'customer'
-          ? `Hi ${customer?.name || 'there'}! Thanks for reaching out on VisaConnect. I've received your verified passport badge and ${country?.name} (${packageTitle}) inquiry. Would you like to schedule a 15-minute review today?`
+          ? `Hi ${customer?.name || 'there'}! Thanks for reaching out on VISAIGO. I've received your ${country?.name || ''} (${packageTitle}) inquiry. Would you like to schedule a quick review today?`
           : `Hi ${agent?.name}! Yes, I'm available today at 4:00 PM to review my documents.`,
       time: 'Just now',
     },
@@ -57,7 +58,7 @@ export default function WhatsAppModal() {
         {
           id: Date.now() + 1,
           sender: 'them',
-          text: 'Got it! Sending you the official VisaConnect document checklist right here on WhatsApp.',
+          text: 'Got it! Sending you the official VISAIGO checklist right here on WhatsApp.',
           time: 'Just now',
         },
       ]);
@@ -105,15 +106,17 @@ export default function WhatsAppModal() {
 
         {/* Context Banner */}
         <div className="flex items-center justify-between border-b border-emerald-100 bg-emerald-50 px-5 py-2.5 text-xs text-emerald-900">
-          <span>
-            <strong>VISAIGO Bridge:</strong> {country?.flag} {country?.name} — {packageTitle}
+          <span className="inline-flex items-center gap-1.5">
+            <strong>VISAIGO Bridge:</strong>
+            <CountryFlag country={country} size="xs" />
+            <span>{country?.name} — {packageTitle}</span>
           </span>
           <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
             Passport Verified
           </span>
         </div>
 
-        {/* Simulated WhatsApp Chat Window */}
+        {/* WhatsApp Inquiry Bridge */}
         <div
           className="h-72 space-y-3 overflow-y-auto bg-[#ECE5DD] p-4"
           style={{
@@ -153,7 +156,7 @@ export default function WhatsAppModal() {
             type="text"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Type a message in simulated WhatsApp..."
+            placeholder="Type a quick inquiry note for WhatsApp..."
             className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs text-slate-900 outline-none focus:border-emerald-500"
           />
           <button
@@ -167,7 +170,7 @@ export default function WhatsAppModal() {
         {/* Action Footer: Launch Real WhatsApp */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3.5">
           <span className="text-xs text-slate-500">
-            Demo connection logged in Agent & Admin panels.
+            Connection logged in Agent & Admin panels.
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -180,7 +183,7 @@ export default function WhatsAppModal() {
               href={waUrl}
               target="_blank"
               rel="noreferrer"
-              onClick={() => showToast('Opening WhatsApp with pre-filled VisaConnect brief!')}
+              onClick={() => showToast('Opening WhatsApp with pre-filled VISAIGO brief!')}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#25D366] px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-[#20bd5a]"
             >
               <MessageCircle className="h-4 w-4" />

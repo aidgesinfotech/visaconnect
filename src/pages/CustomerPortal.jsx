@@ -25,7 +25,6 @@ import {
   MessageCircle,
   Phone,
   RefreshCw,
-  RotateCcw,
   Search,
   ShieldCheck,
   Sparkles,
@@ -39,6 +38,7 @@ import {
 import { useDemo } from '../context/DemoContext';
 import { CUSTOMER_COUNTRY_PASS_INR } from '../data/mockData';
 import PassportPreviewCard from '../components/PassportPreviewCard';
+import CountryFlag from '../components/CountryFlag';
 import PortalSplitAuth from '../components/PortalSplitAuth';
 
 const DEFAULT_READINESS_ITEMS = [
@@ -86,22 +86,19 @@ function formatCountdown(ms) {
 export default function CustomerPortal() {
   const {
     activeCustomer,
-    customers = [],
     countries,
     agents,
     leads,
-    loginCustomer,
-    registerDemoCustomer,
+    uploadFileToServer,
+    registerCustomerAccount,
+    loginCustomerWithCredentials,
     selectCustomerCountry,
     purchaseCustomerCountryPass,
-    expireCustomerCountryPassDemo,
     getCountryPassStatus,
     logoutCustomer,
     submitCustomerPassport,
     toggleSavedDestination,
-    updateCustomerProfile,
     initiateWhatsAppConnection,
-    resetDemo,
     showToast,
   } = useDemo();
 
@@ -128,12 +125,12 @@ export default function CustomerPortal() {
 
   // Passport verification form state
   const [passportForm, setPassportForm] = useState({
-    name: activeCustomer?.name || 'Alex Morgan',
-    passportNumber: activeCustomer?.passportNumber || 'DEMO842910',
-    nationality: activeCustomer?.nationality || 'United States',
-    issuingCountry: activeCustomer?.issuingCountry || 'United States',
-    dob: activeCustomer?.dob || '1996-05-14',
-    passportExpiry: activeCustomer?.passportExpiry || '2031-08-22',
+    name: activeCustomer?.name || '',
+    passportNumber: activeCustomer?.passportNumber || '',
+    nationality: activeCustomer?.nationality || 'India',
+    issuingCountry: activeCustomer?.issuingCountry || 'India',
+    dob: activeCustomer?.dob || '',
+    passportExpiry: activeCustomer?.passportExpiry || '',
     uploadedFile: activeCustomer?.uploadedFile || '',
   });
   const [isScanning, setIsScanning] = useState(false);
@@ -142,11 +139,9 @@ export default function CustomerPortal() {
   const [dashTab, setDashTab] = useState('overview'); // 'overview' | 'applications' | 'saved' | 'profile'
   const [regionFilter, setRegionFilter] = useState('All');
   const [visaTypeFilter, setVisaTypeFilter] = useState('All');
+  const [availabilityFilter, setAvailabilityFilter] = useState('all'); // 'all' | 'available'
+  const [countryLimit, setCountryLimit] = useState(28);
   const [searchQuery, setSearchQuery] = useState('');
-
-  // Profile edit state
-  const [profileName, setProfileName] = useState(activeCustomer?.name || '');
-  const [profilePhone, setProfilePhone] = useState(activeCustomer?.phone || '');
 
   // Readiness checklist
   const [checkedDocs, setCheckedDocs] = useState(() => {
@@ -164,16 +159,14 @@ export default function CustomerPortal() {
     setSyncedCustId(currentCustId);
     if (activeCustomer) {
       setPassportForm({
-        name: activeCustomer.name || 'Alex Morgan',
-        passportNumber: activeCustomer.passportNumber || 'DEMO842910',
-        nationality: activeCustomer.nationality || 'United States',
-        issuingCountry: activeCustomer.issuingCountry || 'United States',
-        dob: activeCustomer.dob || '1996-05-14',
-        passportExpiry: activeCustomer.passportExpiry || '2031-08-22',
+        name: activeCustomer.name || '',
+        passportNumber: activeCustomer.passportNumber || '',
+        nationality: activeCustomer.nationality || 'India',
+        issuingCountry: activeCustomer.issuingCountry || 'India',
+        dob: activeCustomer.dob || '',
+        passportExpiry: activeCustomer.passportExpiry || '',
         uploadedFile: activeCustomer.uploadedFile || '',
       });
-      setProfileName(activeCustomer.name || '');
-      setProfilePhone(activeCustomer.phone || '');
 
       const nextChecked = {};
       DEFAULT_READINESS_ITEMS.forEach((item) => {
@@ -208,44 +201,36 @@ export default function CustomerPortal() {
 
   // --- 1. NOT LOGGED IN: FLAGSHIP CUSTOMER LOGIN / REGISTER SCREEN ---
   if (!activeCustomer) {
-    const handleSignInSubmit = (e) => {
+    const handleSignInSubmit = async (e) => {
       e.preventDefault();
-      const trimmedEmail = emailInput.trim().toLowerCase();
-      if (trimmedEmail) {
-        const matched = customers.find(
-          (c) => c.email.toLowerCase() === trimmedEmail
-        );
-        if (matched) {
-          loginCustomer(matched.id, true);
-          return;
-        }
-        // Create traveler account seamlessly and route to visual target country selection
-        const inferredName = trimmedEmail
-          .split('@')[0]
-          .replace(/[._-]+/g, ' ')
-          .replace(/\b\w/g, (ch) => ch.toUpperCase());
-        registerDemoCustomer(
-          inferredName || 'Traveler',
-          trimmedEmail,
-          '+91 98111 22334',
-          passwordInput,
-          null
-        );
+      if (!emailInput.trim() || !passwordInput.trim()) {
+        showToast('Enter your email and password to sign in.', 'info');
         return;
       }
-      loginCustomer('cust-alex', true);
+      try {
+        await loginCustomerWithCredentials(emailInput, passwordInput);
+      } catch {
+        // toast already shown by context
+      }
     };
 
-    const handleRegSubmit = (e) => {
+    const handleRegSubmit = async (e) => {
       e.preventDefault();
+      if (!regName.trim() || !regEmail.trim() || !regPhone.trim() || !regPassword.trim()) {
+        showToast('Please fill all registration fields.', 'error');
+        return;
+      }
       setShowCountryPicker(false);
-      registerDemoCustomer(
-        regName || 'Rohan Verma',
-        regEmail || 'rohan@example.com',
-        regPhone || '+91 98111 22334',
-        regPassword || 'Traveler@2026',
-        null
-      );
+      try {
+        await registerCustomerAccount({
+          name: regName.trim(),
+          email: regEmail.trim(),
+          phone: regPhone.trim(),
+          password: regPassword,
+        });
+      } catch {
+        // toast shown by context
+      }
     };
 
     return (
@@ -349,23 +334,7 @@ export default function CustomerPortal() {
               </button>
             </form>
 
-            <div className="my-5 flex items-center gap-3 text-[11px] text-[#5d6270]">
-              <span className="h-px flex-1 bg-[#e7e8ec]" />
-              <span>OR</span>
-              <span className="h-px flex-1 bg-[#e7e8ec]" />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setEmailInput('maya.rao@example.demo');
-                setPasswordInput('Traveler@2026');
-                showToast('Demo credentials filled! Click Sign in.');
-              }}
-              className="flex w-full items-center justify-center rounded-[15px] bg-emerald-600 py-3 text-xs font-medium tracking-wider text-white shadow-sm transition hover:bg-emerald-500 cursor-pointer"
-            >
-              USE DEMO CREDENTIALS
-            </button>
+            <div className="my-5" />
 
             <p className="mt-4 text-center text-[11px] text-[#5d6270]">
               New here?{' '}
@@ -483,42 +452,37 @@ export default function CustomerPortal() {
     );
   }
 
-  // --- 2. OPTIONAL PASSPORT VERIFICATION STEP (when explicitly entered unverified) ---
+  // --- 2. MANDATORY PASSPORT VERIFICATION STEP ---
   if (activeCustomer.verificationStatus !== 'verified') {
-    const handleLoadSamplePassport = () => {
-      setPassportForm({
-        name: activeCustomer.name,
-        passportNumber: 'DEMO842910',
-        nationality: 'India',
-        issuingCountry: 'India',
-        dob: '1996-05-14',
-        passportExpiry: '2032-08-22',
-        uploadedFile: 'Demo_Passport_Bio_Scan.pdf',
-      });
-      showToast('Sample passport details & scan attached!', 'info');
-    };
-
-    const handleFileSelect = (e) => {
+    const handleFileSelect = async (e) => {
       const file = e.target.files?.[0];
-      if (file) {
-        setPassportForm((prev) => ({ ...prev, uploadedFile: file.name }));
-        showToast(`Attached ${file.name}`);
+      if (!file) return;
+      try {
+        const uploaded = await uploadFileToServer(file, 'kyc');
+        setPassportForm((prev) => ({ ...prev, uploadedFile: uploaded.url || uploaded.name }));
+        showToast(`Uploaded ${uploaded.name}`);
+      } catch {
+        showToast(`Failed to upload ${file.name}.`, 'error');
       }
     };
 
-    const runVerification = (instantVerify) => {
+    const runVerification = async (instantVerify = false) => {
+      if (!passportForm.passportNumber.trim() || !passportForm.uploadedFile.trim()) {
+        showToast('Please upload your passport bio-page and enter your passport number.', 'error');
+        return;
+      }
       setIsScanning(true);
-      setTimeout(() => {
-        submitCustomerPassport(
+      try {
+        await submitCustomerPassport(
           activeCustomer.id,
           {
             ...passportForm,
-            uploadedFile: passportForm.uploadedFile || 'Demo_Passport_Bio_Scan.pdf',
           },
           instantVerify
         );
+      } finally {
         setIsScanning(false);
-      }, 850);
+      }
     };
 
     return (
@@ -528,20 +492,14 @@ export default function CustomerPortal() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-[15px] bg-[#eaf1ff] px-2.5 py-0.5 text-[11px] font-medium text-[#0847BA]">
-                  Passport Verification Check
+                  Step 2 • Identity &amp; Passport Verification
                 </span>
               </div>
               <h1 className="font-display mt-1 text-xl font-medium text-[#0a0a0b] sm:text-2xl">
-                Welcome, {activeCustomer.name}. Upload & Verify Your Passport
+                Welcome, {activeCustomer.name}. Complete Verification to Unlock Country Selection
               </h1>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => loginCustomer(activeCustomer.id, true)}
-                className="btn-brand-orange rounded-[15px] px-3.5 py-2 text-xs font-medium cursor-pointer"
-              >
-                Skip to Country Select & Pay ₹{CUSTOMER_COUNTRY_PASS_INR}
-              </button>
               <button
                 onClick={logoutCustomer}
                 className="inline-flex items-center gap-1.5 rounded-[15px] border border-[#e7e8ec] bg-white px-3.5 py-2 text-xs font-medium text-[#5d6270] hover:bg-[#f6f7f9] cursor-pointer"
@@ -559,16 +517,9 @@ export default function CustomerPortal() {
                     Passport & Identity Bio-Page
                   </h2>
                   <p className="text-xs text-[#5d6270]">
-                    Attach a bio-page file or click Load Demo Passport for instant testing.
+                    Upload your clear passport bio-page document to verify your traveler profile.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleLoadSamplePassport}
-                  className="inline-flex items-center gap-1.5 rounded-[15px] border border-[#FE9203]/35 bg-orange-50/70 px-3.5 py-2 text-xs font-medium text-[#0a0a0b] transition hover:bg-orange-100/70 cursor-pointer"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-[#FE9203]" /> Load Demo Passport
-                </button>
               </div>
 
               <label className="mt-5 flex cursor-pointer flex-col items-center justify-center rounded-[15px] border-2 border-dashed border-[#0847BA]/25 bg-[#f6f8fc] p-6 text-center transition hover:border-[#0847BA] hover:bg-[#eaf1ff]/40">
@@ -586,7 +537,7 @@ export default function CustomerPortal() {
                       Drop passport bio-page or click to browse
                     </p>
                     <p className="mt-1 text-xs text-[#5d6270]">
-                      PDF, JPG, or PNG • Local browser demo simulation
+                      PDF, JPG, or PNG • Encrypted storage on VISAIGO
                     </p>
                   </>
                 )}
@@ -701,26 +652,47 @@ export default function CustomerPortal() {
     );
   }
 
-  // Shared Country Search & Filter list (used by dedicated Select Target Country page + Workspace)
-  const regions = ['All', 'Europe', 'North America', 'Oceania', 'Middle East', 'Asia'];
+  // Shared Country Search & Filter list (197 countries; active-agent countries sorted first)
+  const regions = ['All', 'Europe', 'North America', 'South America', 'Oceania', 'Middle East', 'Asia', 'Africa'];
   const visaCategories = ['All', 'Tourist', 'Student', 'Work', 'Residency'];
 
-  const filteredCountries = countries.filter((c) => {
-    const matchRegion = regionFilter === 'All' || c.region === regionFilter;
-    const matchCategory =
-      visaTypeFilter === 'All' || c.visaCategories.includes(visaTypeFilter);
-    const q = searchQuery.trim().toLowerCase();
-    const matchQ =
-      !q ||
-      c.name.toLowerCase().includes(q) ||
-      c.city.toLowerCase().includes(q) ||
-      c.tagline.toLowerCase().includes(q) ||
-      c.visaCategories.some((v) => v.toLowerCase().includes(q));
-    return matchRegion && matchCategory && matchQ;
-  });
+  const getVisaAgentCount = (countryId) =>
+    agents.filter(
+      (a) =>
+        (a.agentType || 'visa') === 'visa' &&
+        a.verificationStatus === 'verified' &&
+        a.subscriptionStatus === 'active' &&
+        (a.countries || []).includes(countryId)
+    ).length;
 
-  // --- 2B. DEDICATED "SELECT YOUR TARGET COUNTRY" VISUAL PAGE (right after signup or when browsing) ---
+  const activeAgentCountryTotal = countries.filter((c) => getVisaAgentCount(c.id) > 0).length;
+
+  const filteredCountries = countries
+    .filter((c) => {
+      const count = getVisaAgentCount(c.id);
+      const matchAvail = availabilityFilter === 'all' || count > 0;
+      const matchRegion = regionFilter === 'All' || c.region === regionFilter;
+      const matchCategory =
+        visaTypeFilter === 'All' || (c.visaCategories || []).some((v) => v.includes(visaTypeFilter));
+      const q = searchQuery.trim().toLowerCase();
+      const matchQ =
+        !q ||
+        c.name.toLowerCase().includes(q) ||
+        c.city.toLowerCase().includes(q) ||
+        c.tagline.toLowerCase().includes(q) ||
+        (c.visaCategories || []).some((v) => v.toLowerCase().includes(q));
+      return matchAvail && matchRegion && matchCategory && matchQ;
+    })
+    .sort((a, b) => {
+      const ca = getVisaAgentCount(a.id) > 0 ? 1 : 0;
+      const cb = getVisaAgentCount(b.id) > 0 ? 1 : 0;
+      if (cb !== ca) return cb - ca;
+      return a.name.localeCompare(b.name);
+    });
+
+  // --- 2B. DEDICATED "SELECT YOUR TARGET COUNTRY" VISUAL PAGE (right after verification) ---
   if (!activeCustomer.selectedCountryId || showCountryPicker) {
+    const visiblePickerCountries = filteredCountries.slice(0, countryLimit);
     return (
       <div className="min-h-screen bg-[#f6f8fc] pb-16">
         {/* Clean Minimal Top Bar */}
@@ -743,15 +715,15 @@ export default function CustomerPortal() {
             {/* Progress Stepper Pills */}
             <div className="hidden items-center gap-2 text-[11px] font-medium lg:flex">
               <span className="inline-flex items-center gap-1 rounded-[15px] bg-emerald-50 px-3 py-1 text-emerald-700 ring-1 ring-emerald-200">
-                <CheckCircle2 className="h-3.5 w-3.5" /> 1. Registered
+                <CheckCircle2 className="h-3.5 w-3.5" /> 1. Verified
               </span>
               <span className="text-[#5d6270]">→</span>
               <span className="inline-flex items-center gap-1 rounded-[15px] bg-[#0847BA] px-3 py-1 text-white shadow-xs">
-                <MapPin className="h-3.5 w-3.5 text-[#FE9203]" /> 2. Select Your Target Country
+                <MapPin className="h-3.5 w-3.5 text-[#FE9203]" /> 2. Select Target Country ({countries.length} Listed)
               </span>
               <span className="text-[#5d6270]">→</span>
               <span className="rounded-[15px] bg-[#f4f6fa] px-3 py-1 text-[#5d6270] ring-1 ring-[#e7e8ec]">
-                3. Unlock ₹{CUSTOMER_COUNTRY_PASS_INR} / 24h
+                3. Pay ₹{CUSTOMER_COUNTRY_PASS_INR} (Visa Agents Only)
               </span>
             </div>
 
@@ -784,13 +756,13 @@ export default function CustomerPortal() {
             <div className="relative flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-[15px] border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-medium text-[#FE9203] backdrop-blur-md">
-                  <Sparkles className="h-3.5 w-3.5" /> Step 2 of 3 • Visual Country Picker
+                  <Sparkles className="h-3.5 w-3.5" /> {countries.length} Global Countries • {activeAgentCountryTotal} Open with Active Agents
                 </span>
                 <h1 className="font-display mt-3 text-2xl font-medium tracking-tight text-white sm:text-4xl">
                   Select Your Target Country
                 </h1>
                 <p className="mt-2 max-w-2xl text-xs leading-relaxed text-blue-100/90 sm:text-sm">
-                  Explore every country below with destination photography, approval rates, and verified advisor counts. Pick the exact country you are applying for to unlock its ₹5,000/mo specialists for ₹{CUSTOMER_COUNTRY_PASS_INR} (24 hours).
+                  All {countries.length} countries are listed below. Countries with verified Visa Agents are <strong>open for selection &amp; ₹{CUSTOMER_COUNTRY_PASS_INR} 24h unlock</strong>. Countries without active agents remain locked until an advisor joins. <em>(Student Loan, Passport &amp; Flight agents are FREE on the Home Page!)</em>
                 </p>
               </div>
 
@@ -800,23 +772,51 @@ export default function CustomerPortal() {
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search country, city, or visa..."
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setCountryLimit(40);
+                  }}
+                  placeholder="Search among 195 countries..."
                   className="w-full bg-transparent text-xs text-[#0a0a0b] outline-none sm:text-sm"
                 />
               </div>
             </div>
           </div>
 
-          {/* Region & Visa Track Filter Chips */}
+          {/* Availability + Region Filter Chips */}
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setAvailabilityFilter('all')}
+                className={`rounded-[15px] px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                  availabilityFilter === 'all'
+                    ? 'bg-[#0a0a0b] text-white shadow-sm'
+                    : 'border border-[#e7e8ec] bg-white text-[#5d6270] hover:text-[#0a0a0b]'
+                }`}
+              >
+                All {countries.length} Countries
+              </button>
+              <button
+                type="button"
+                onClick={() => setAvailabilityFilter('available')}
+                className={`inline-flex items-center gap-1.5 rounded-[15px] px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                  availabilityFilter === 'available'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                }`}
+              >
+                <Unlock className="h-3.5 w-3.5" /> Available With Agents ({activeAgentCountryTotal})
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
               {regions.map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => setRegionFilter(r)}
-                  className={`rounded-[15px] px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                  className={`rounded-[15px] px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                     regionFilter === r
                       ? 'bg-[#0847BA] text-white shadow-sm'
                       : 'border border-[#e7e8ec] bg-white text-[#5d6270] hover:bg-[#f6f7f9] hover:text-[#0a0a0b]'
@@ -826,33 +826,13 @@ export default function CustomerPortal() {
                 </button>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {visaCategories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setVisaTypeFilter(cat)}
-                  className={`rounded-[15px] px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                    visaTypeFilter === cat
-                      ? 'bg-[#FE9203] text-white shadow-sm'
-                      : 'border border-[#e7e8ec] bg-white text-[#5d6270] hover:text-[#0a0a0b]'
-                  }`}
-                >
-                  {cat === 'All' ? 'All Visa Tracks' : cat}
-                </button>
-              ))}
-            </div>
           </div>
 
-          {/* Every Country Shown with Photo Card */}
+          {/* Every Country Shown with Photo Card (Active vs Locked) */}
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredCountries.map((country) => {
-              const verifiedAgentCount = agents.filter(
-                (a) =>
-                  a.verificationStatus === 'verified' &&
-                  a.subscriptionStatus === 'active' &&
-                  a.countries.includes(country.id)
-              ).length;
+            {visiblePickerCountries.map((country) => {
+              const verifiedAgentCount = getVisaAgentCount(country.id);
+              const isOpenForSelection = verifiedAgentCount > 0;
               const cPass = getCountryPassStatus(activeCustomer, country.id, nowMs);
               const isCurrent = activeCustomer.selectedCountryId === country.id;
 
@@ -860,6 +840,10 @@ export default function CustomerPortal() {
                 <div
                   key={country.id}
                   onClick={() => {
+                    if (!isOpenForSelection) {
+                      showToast(`${country.name} is currently locked — no verified Visa Agents cover this country yet.`, 'info');
+                      return;
+                    }
                     selectCustomerCountry(country.id);
                     setShowCountryPicker(false);
                   }}
@@ -868,13 +852,16 @@ export default function CustomerPortal() {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
+                      if (!isOpenForSelection) return;
                       selectCustomerCountry(country.id);
                       setShowCountryPicker(false);
                     }
                   }}
-                  className={`storsee-card group flex flex-col overflow-hidden rounded-[15px] text-left transition duration-300 hover:-translate-y-1 hover:border-[#0847BA]/50 hover:shadow-xl cursor-pointer ${
-                    isCurrent ? 'ring-2 ring-[#0847BA]' : ''
-                  }`}
+                  className={`storsee-card group flex flex-col overflow-hidden rounded-[15px] text-left transition duration-300 ${
+                    isOpenForSelection
+                      ? 'cursor-pointer hover:-translate-y-1 hover:border-[#0847BA]/50 hover:shadow-xl'
+                      : 'cursor-not-allowed opacity-75 grayscale-[30%]'
+                  } ${isCurrent ? 'ring-2 ring-[#0847BA]' : ''}`}
                 >
                   {/* Prominent Destination Photo */}
                   <div className="relative h-48 w-full overflow-hidden sm:h-52">
@@ -882,16 +869,23 @@ export default function CustomerPortal() {
                       src={country.image}
                       alt={country.name}
                       loading="lazy"
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      className={`h-full w-full object-cover transition duration-500 ${
+                        isOpenForSelection ? 'group-hover:scale-105' : ''
+                      }`}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#040c24]/90 via-[#040c24]/30 to-transparent" />
 
                     {/* Top Badges */}
                     <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                      <span className="rounded-[15px] bg-white/90 px-2.5 py-1 text-[11px] font-medium text-[#0a0a0b] shadow-xs backdrop-blur-md">
-                        {country.flag} {country.region}
+                      <span className="inline-flex items-center gap-1.5 rounded-[15px] bg-white/90 px-2.5 py-1 text-[11px] font-medium text-[#0a0a0b] shadow-xs backdrop-blur-md">
+                        <CountryFlag country={country} size="xs" />
+                        <span>{country.region}</span>
                       </span>
-                      {cPass.active ? (
+                      {!isOpenForSelection ? (
+                        <span className="inline-flex items-center gap-1 rounded-[15px] bg-slate-900/85 px-2.5 py-1 text-[10px] font-medium text-amber-300 backdrop-blur-md">
+                          <Lock className="h-3 w-3" /> Locked • No Agents
+                        </span>
+                      ) : cPass.active ? (
                         <span className="inline-flex items-center gap-1 rounded-[15px] bg-emerald-600 px-2.5 py-1 text-[10px] font-medium text-white shadow-xs">
                           <Unlock className="h-3 w-3" /> Active 24h
                         </span>
@@ -922,7 +916,7 @@ export default function CustomerPortal() {
 
                       {/* Visa Categories */}
                       <div className="mt-3 flex flex-wrap gap-1.5">
-                        {country.visaCategories.slice(0, 3).map((track) => (
+                        {(country.visaCategories || []).slice(0, 3).map((track) => (
                           <span
                             key={track}
                             className="rounded-[15px] bg-[#eaf1ff] px-2.5 py-0.5 text-[10px] font-medium text-[#0847BA]"
@@ -946,26 +940,37 @@ export default function CustomerPortal() {
                     </div>
 
                     <div className="mt-4">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          selectCustomerCountry(country.id);
-                          setShowCountryPicker(false);
-                        }}
-                        className={`inline-flex w-full items-center justify-center gap-2 rounded-[15px] py-2.5 text-xs font-medium transition cursor-pointer ${
-                          cPass.active
-                            ? 'bg-emerald-600 text-white hover:bg-emerald-500'
-                            : 'btn-brand-blue'
-                        }`}
-                      >
-                        <span>
-                          {cPass.active
-                            ? `Open ${country.name} Agents`
-                            : `Select ${country.name} (₹${CUSTOMER_COUNTRY_PASS_INR})`}
-                        </span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
+                      {!isOpenForSelection ? (
+                        <button
+                          type="button"
+                          disabled
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-[15px] border border-[#e7e8ec] bg-[#f6f7f9] py-2.5 text-xs font-medium text-[#5d6270] cursor-not-allowed"
+                        >
+                          <Lock className="h-3.5 w-3.5" />
+                          <span>Locked — Waiting for Agents</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            selectCustomerCountry(country.id);
+                            setShowCountryPicker(false);
+                          }}
+                          className={`inline-flex w-full items-center justify-center gap-2 rounded-[15px] py-2.5 text-xs font-medium transition cursor-pointer ${
+                            cPass.active
+                              ? 'bg-emerald-600 text-white hover:bg-emerald-500'
+                              : 'btn-brand-blue'
+                          }`}
+                        >
+                          <span>
+                            {cPass.active
+                              ? `Open ${country.name} Agents`
+                              : `Select ${country.name} (₹${CUSTOMER_COUNTRY_PASS_INR})`}
+                          </span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -973,10 +978,22 @@ export default function CustomerPortal() {
             })}
           </div>
 
+          {filteredCountries.length > visiblePickerCountries.length && (
+            <div className="mt-6 text-center">
+              <button
+                type="button"
+                onClick={() => setCountryLimit((n) => n + 48)}
+                className="btn-brand-blue rounded-[15px] px-6 py-2.5 text-xs font-medium cursor-pointer"
+              >
+                Load More Countries ({filteredCountries.length - visiblePickerCountries.length} remaining of {countries.length})
+              </button>
+            </div>
+          )}
+
           {filteredCountries.length === 0 && (
             <div className="storsee-card mt-6 rounded-[15px] p-10 text-center">
               <p className="text-sm text-[#5d6270]">
-                No countries matched "{searchQuery}". Clear filters to see all 12 destinations.
+                No countries matched "{searchQuery}". Clear filters to browse all {countries.length} countries.
               </p>
               <button
                 type="button"
@@ -984,10 +1001,11 @@ export default function CustomerPortal() {
                   setSearchQuery('');
                   setRegionFilter('All');
                   setVisaTypeFilter('All');
+                  setAvailabilityFilter('all');
                 }}
                 className="btn-brand-blue mt-4 rounded-[15px] px-4 py-2 text-xs font-medium cursor-pointer"
               >
-                Show All 12 Countries
+                Show All {countries.length} Countries
               </button>
             </div>
           )}
@@ -996,17 +1014,20 @@ export default function CustomerPortal() {
     );
   }
 
-  // --- 3. CUSTOMER WORKSPACE (COUNTRY SELECT -> ₹499 24H PAYWALL -> SELECTED COUNTRY AGENTS ONLY) ---
+  // --- 3. CUSTOMER WORKSPACE (COUNTRY SELECT -> ₹499 24H PAYWALL -> SELECTED COUNTRY VISA AGENTS ONLY) ---
   const selectedCountry =
-    countries.find((c) => c.id === activeCustomer.selectedCountryId) || countries[0];
+    countries.find((c) => c.id === activeCustomer.selectedCountryId) ||
+    countries.find((c) => getVisaAgentCount(c.id) > 0) ||
+    countries[0];
   const selectedPassStatus = getCountryPassStatus(activeCustomer, selectedCountry.id, nowMs);
 
-  // Strictly match ONLY active verified agents subscribed (₹5k+/mo) covering the selected country!
+  // Strictly match ONLY active verified VISA agents covering the selected country!
   const selectedCountryAgents = agents.filter(
     (a) =>
+      (a.agentType || 'visa') === 'visa' &&
       a.verificationStatus === 'verified' &&
       a.subscriptionStatus === 'active' &&
-      a.countries.includes(selectedCountry.id)
+      (a.countries || []).includes(selectedCountry.id)
   );
 
   const savedIds = activeCustomer.savedDestinations || [];
@@ -1057,8 +1078,13 @@ export default function CustomerPortal() {
                     <BadgeCheck className="h-3.5 w-3.5" /> Verified Traveler
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-[#5d6270]">
-                  Selected Country: <span className="font-medium text-[#0847BA]">{selectedCountry.flag} {selectedCountry.name}</span> • {activeCustomer.phone}
+                <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#5d6270]">
+                  <span>Selected Country:</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-[#0847BA]">
+                    <CountryFlag country={selectedCountry} size="xs" />
+                    <span>{selectedCountry.name}</span>
+                  </span>
+                  <span>• {activeCustomer.phone}</span>
                 </p>
               </div>
             </div>
@@ -1097,10 +1123,6 @@ export default function CustomerPortal() {
                 <button
                   key={tab.id}
                   onClick={() => {
-                    if (tab.id === 'profile') {
-                      setProfileName(activeCustomer.name);
-                      setProfilePhone(activeCustomer.phone);
-                    }
                     setDashTab(tab.id);
                   }}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-[15px] px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
@@ -1147,8 +1169,9 @@ export default function CustomerPortal() {
                       </>
                     )}
                   </span>
-                  <h2 className="font-display mt-3 text-2xl font-medium sm:text-3xl">
-                    {selectedCountry.flag} {selectedCountry.name} — Verified Agents Desk
+                  <h2 className="font-display mt-3 flex flex-wrap items-center gap-2.5 text-2xl font-medium sm:text-3xl">
+                    <CountryFlag country={selectedCountry} size="lg" />
+                    <span>{selectedCountry.name} — Verified Agents Desk</span>
                   </h2>
                   <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-blue-100/90 sm:text-sm">
                     Only verified ₹5,000/mo advisors licensed for <strong>{selectedCountry.name}</strong> appear here for 24 hours after payment. Advisors for other countries stay hidden.
@@ -1167,9 +1190,10 @@ export default function CustomerPortal() {
                   >
                     {countries.map((c) => {
                       const st = getCountryPassStatus(activeCustomer, c.id, nowMs);
+                      const hasAg = getVisaAgentCount(c.id) > 0;
                       return (
-                        <option key={c.id} value={c.id}>
-                          {c.flag} {c.name} — {st.active ? 'Unlocked (24h)' : st.expired ? 'Expired (Renew)' : `Locked (₹${CUSTOMER_COUNTRY_PASS_INR})`}
+                        <option key={c.id} value={c.id} disabled={!hasAg}>
+                          {c.name} — {!hasAg ? 'Locked (No Agents Yet)' : st.active ? 'Unlocked (24h)' : st.expired ? 'Expired (Renew)' : `Available (₹${CUSTOMER_COUNTRY_PASS_INR})`}
                         </option>
                       );
                     })}
@@ -1202,13 +1226,6 @@ export default function CustomerPortal() {
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        onClick={() => expireCustomerCountryPassDemo(selectedCountry.id)}
-                        className="inline-flex items-center gap-1.5 rounded-[15px] border border-orange-300 bg-white px-3 py-1.5 text-xs font-medium text-[#FE9203] transition hover:bg-orange-50 cursor-pointer"
-                      >
-                        <Clock className="h-3.5 w-3.5" />
-                        <span>Simulate 24h Expiry (Test Renewal)</span>
-                      </button>
                       <Link
                         to={`/customer/country/${selectedCountry.id}`}
                         className="rounded-[15px] bg-[#0847BA] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#06358E]"
@@ -1523,19 +1540,21 @@ export default function CustomerPortal() {
             </div>
           </div>
 
-          {/* Country Grid */}
+          {/* Country Grid (with Available vs Locked indicator across 195 countries) */}
           <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredCountries.map((country) => {
+            {filteredCountries.slice(0, 16).map((country) => {
               const isSaved = savedIds.includes(country.id);
               const cPass = getCountryPassStatus(activeCustomer, country.id, nowMs);
               const isSelected = selectedCountry.id === country.id;
+              const openAgentsCount = getVisaAgentCount(country.id);
+              const isOpen = openAgentsCount > 0;
 
               return (
                 <div
                   key={country.id}
-                  className={`storsee-card group flex flex-col overflow-hidden rounded-[15px] transition duration-300 hover:-translate-y-1 hover:shadow-xl ${
-                    isSelected ? 'ring-2 ring-[#0847BA]' : ''
-                  }`}
+                  className={`storsee-card group flex flex-col overflow-hidden rounded-[15px] transition duration-300 ${
+                    isOpen ? 'hover:-translate-y-1 hover:shadow-xl' : 'opacity-75 grayscale-[25%]'
+                  } ${isSelected ? 'ring-2 ring-[#0847BA]' : ''}`}
                 >
                   <div className="relative h-44 overflow-hidden">
                     <img
@@ -1546,7 +1565,11 @@ export default function CustomerPortal() {
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
 
                     <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                      {cPass.active ? (
+                      {!isOpen ? (
+                        <span className="inline-flex items-center gap-1 rounded-[15px] bg-slate-900/85 px-2.5 py-1 text-[10px] font-medium text-amber-300 backdrop-blur-md">
+                          <Lock className="h-3 w-3" /> Locked • No Active Agents
+                        </span>
+                      ) : cPass.active ? (
                         <span className="inline-flex items-center gap-1 rounded-[15px] bg-emerald-500/95 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-md">
                           <Unlock className="h-3 w-3" /> {formatCountdown(cPass.remainingMs)}
                         </span>
@@ -1556,7 +1579,7 @@ export default function CustomerPortal() {
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-[15px] bg-black/55 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-md">
-                          <Lock className="h-3 w-3 text-[#FE9203]" /> Locked • ₹{CUSTOMER_COUNTRY_PASS_INR}/24h
+                          <Lock className="h-3 w-3 text-[#FE9203]" /> ₹{CUSTOMER_COUNTRY_PASS_INR}/24h • {openAgentsCount} Agents
                         </span>
                       )}
 
@@ -1578,8 +1601,9 @@ export default function CustomerPortal() {
                         <MapPin className="h-3 w-3 text-[#FE9203]" /> {country.city} •{' '}
                         {country.avgProcessing}
                       </p>
-                      <h3 className="font-display text-lg font-medium">
-                        {country.flag} {country.name}
+                      <h3 className="font-display flex items-center gap-2 text-lg font-medium">
+                        <CountryFlag country={country} size="md" />
+                        <span>{country.name}</span>
                       </h3>
                     </div>
                   </div>
@@ -1590,7 +1614,7 @@ export default function CustomerPortal() {
                         {country.tagline}
                       </p>
                       <div className="mt-3 flex flex-wrap gap-1.5">
-                        {country.visaCategories.map((cat) => (
+                        {(country.visaCategories || []).map((cat) => (
                           <span
                             key={cat}
                             className="rounded-[15px] bg-[#f6f7f9] px-2.5 py-0.5 text-[11px] font-medium text-[#0a0a0b]"
@@ -1602,7 +1626,14 @@ export default function CustomerPortal() {
                     </div>
 
                     <div className="mt-4 flex items-center gap-2 border-t border-[#e7e8ec] pt-3">
-                      {cPass.active ? (
+                      {!isOpen ? (
+                        <button
+                          disabled
+                          className="flex-1 rounded-[15px] border border-[#e7e8ec] bg-[#f6f7f9] py-2 text-xs font-medium text-[#5d6270] cursor-not-allowed"
+                        >
+                          Locked (No Agents Yet)
+                        </button>
+                      ) : cPass.active ? (
                         <button
                           onClick={() => {
                             selectCustomerCountry(country.id);
@@ -1635,6 +1666,17 @@ export default function CustomerPortal() {
               );
             })}
           </div>
+          {filteredCountries.length > 16 && (
+            <div className="mt-5 text-center">
+              <button
+                type="button"
+                onClick={() => setShowCountryPicker(true)}
+                className="btn-brand-blue rounded-[15px] px-5 py-2.5 text-xs font-medium cursor-pointer"
+              >
+                Browse All {countries.length} Countries in Gallery →
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -1752,9 +1794,11 @@ export default function CustomerPortal() {
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-medium text-[#0a0a0b]">
-                                  {matchedCountry?.flag || '🌍'} {lead.countryName} —{' '}
-                                  {lead.packageTitle}
+                                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0a0a0b]">
+                                  <CountryFlag country={matchedCountry} size="xs" />
+                                  <span>
+                                    {lead.countryName} — {lead.packageTitle}
+                                  </span>
                                 </span>
                                 <span className="rounded-[15px] bg-emerald-100 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
                                   {lead.status}
@@ -1844,8 +1888,9 @@ export default function CustomerPortal() {
                           <Bookmark className="h-4 w-4" />
                         </button>
                         <div className="absolute bottom-3 left-4 text-white">
-                          <h3 className="font-display text-lg font-medium">
-                            {country.flag} {country.name}
+                          <h3 className="font-display flex items-center gap-2 text-lg font-medium">
+                            <CountryFlag country={country} size="md" />
+                            <span>{country.name}</span>
                           </h3>
                           <p className="text-[11px] text-slate-200">{country.city}</p>
                         </div>
@@ -1882,73 +1927,35 @@ export default function CustomerPortal() {
         </div>
       )}
 
-      {/* TAB 4: ACCOUNT, PASSPORT & DEMO CONTROLS */}
+      {/* TAB 4: ACCOUNT & PASSPORT VERIFICATION */}
       {dashTab === 'profile' && (
         <div className="mx-auto w-full max-w-[1440px] px-[15px] pt-6 md:px-[30px] md:pt-8">
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
               <div className="storsee-card rounded-[15px] p-5 sm:p-6">
                 <h2 className="font-display text-xl font-medium text-[#0a0a0b]">
-                  Traveler Profile Information
+                  Account &amp; Database Verification Status
                 </h2>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-medium text-[#5d6270]">Full Name</label>
-                    <input
-                      type="text"
-                      value={profileName}
-                      onChange={(e) => setProfileName(e.target.value)}
-                      className="mt-1 w-full rounded-[15px] border border-[#e7e8ec] bg-[#f9fafc] px-3.5 py-2.5 text-sm text-[#0a0a0b] outline-none focus:border-[#0847BA] focus:bg-white"
-                    />
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div className="rounded-[15px] border border-[#e7e8ec] bg-[#f9fafc] p-3.5">
+                    <p className="text-[11px] text-[#5d6270]">Full Name</p>
+                    <p className="mt-0.5 text-sm font-medium text-[#0a0a0b]">{activeCustomer.name}</p>
                   </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#5d6270]">
-                      WhatsApp Phone
-                    </label>
-                    <input
-                      type="text"
-                      value={profilePhone}
-                      onChange={(e) => setProfilePhone(e.target.value)}
-                      className="mt-1 w-full rounded-[15px] border border-[#e7e8ec] bg-[#f9fafc] px-3.5 py-2.5 text-sm text-[#0a0a0b] outline-none focus:border-[#0847BA] focus:bg-white"
-                    />
+                  <div className="rounded-[15px] border border-[#e7e8ec] bg-[#f9fafc] p-3.5">
+                    <p className="text-[11px] text-[#5d6270]">WhatsApp Number</p>
+                    <p className="mt-0.5 text-sm font-medium text-[#0a0a0b]">{activeCustomer.phone}</p>
                   </div>
-                </div>
-                <button
-                  onClick={() =>
-                    updateCustomerProfile(activeCustomer.id, {
-                      name: profileName,
-                      phone: profilePhone,
-                    })
-                  }
-                  className="btn-brand-blue mt-5 rounded-[15px] px-5 py-2.5 text-xs font-medium cursor-pointer"
-                >
-                  Save Profile Changes
-                </button>
-              </div>
-
-              <div className="storsee-card rounded-[15px] p-5 sm:p-6">
-                <h3 className="font-display text-lg font-medium text-[#0a0a0b]">
-                  Demo Persona Switcher & Reset
-                </h3>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button
-                    onClick={() => loginCustomer('cust-alex', true)}
-                    className="rounded-[15px] border border-[#e7e8ec] bg-[#f9fafc] px-3.5 py-2 text-xs font-medium text-[#0a0a0b] hover:bg-[#eaf1ff] hover:text-[#0847BA] cursor-pointer"
-                  >
-                    Switch: Alex Morgan (Fresh Unpaid)
-                  </button>
-                  <button
-                    onClick={() => loginCustomer('cust-maya', true)}
-                    className="rounded-[15px] border border-[#e7e8ec] bg-[#f9fafc] px-3.5 py-2 text-xs font-medium text-[#0a0a0b] hover:bg-[#eaf1ff] hover:text-[#0847BA] cursor-pointer"
-                  >
-                    Switch: Maya Rao (24h Canada Pass)
-                  </button>
-                  <button
-                    onClick={resetDemo}
-                    className="inline-flex items-center gap-1.5 rounded-[15px] border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100 cursor-pointer"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" /> Reset Demo Data
-                  </button>
+                  <div className="rounded-[15px] border border-[#e7e8ec] bg-[#f9fafc] p-3.5">
+                    <p className="text-[11px] text-[#5d6270]">Email Address</p>
+                    <p className="mt-0.5 text-sm font-medium text-[#0a0a0b]">{activeCustomer.email}</p>
+                  </div>
+                  <div className="rounded-[15px] border border-[#e7e8ec] bg-[#f9fafc] p-3.5">
+                    <p className="text-[11px] text-[#5d6270]">Target Country</p>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-[#0847BA]">
+                      <CountryFlag country={selectedCountry} size="xs" />
+                      <span>{selectedCountry.name}</span>
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1968,7 +1975,7 @@ export default function CustomerPortal() {
                   <div>
                     <p className="text-xs font-medium text-[#0a0a0b]">Verified Bio Document</p>
                     <p className="mt-0.5 text-[11px] text-[#5d6270]">
-                      {activeCustomer.uploadedFile || 'Demo_Biometric_Passport.pdf'}
+                      {activeCustomer.uploadedFile || 'Not uploaded yet'}
                     </p>
                   </div>
                   <button

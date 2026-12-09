@@ -2,9 +2,9 @@ import React from 'react';
 import { BadgeCheck, Globe, ShieldCheck } from 'lucide-react';
 
 export default function PassportPreviewCard({
-  fullName = 'ALEX MORGAN',
-  passportNumber = 'DEMO842910',
-  nationality = 'UNITED STATES',
+  fullName = 'TRAVELER NAME',
+  passportNumber = 'P0000000',
+  nationality = 'INDIA',
   dob = '1996-05-14',
   expiry = '2031-08-22',
   status = 'not_submitted',
@@ -35,7 +35,7 @@ export default function PassportPreviewCard({
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 rounded-full bg-slate-700 px-2.5 py-0.5 text-xs font-medium text-slate-300">
-            Demo Draft
+            Unverified Draft
           </span>
         )}
       </div>
@@ -59,7 +59,7 @@ export default function PassportPreviewCard({
           <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-wider text-slate-400">Passport No.</p>
             <p className="truncate font-mono font-semibold text-amber-300">
-              {(passportNumber || 'DEMO000000').toUpperCase()}
+              {(passportNumber || 'P0000000').toUpperCase()}
             </p>
           </div>
           <div className="min-w-0">
@@ -81,10 +81,10 @@ export default function PassportPreviewCard({
 
       {/* MRZ Strip */}
       <div className="mt-4 overflow-hidden break-all rounded-lg bg-black/35 px-3 py-2 font-mono text-[9px] leading-relaxed tracking-[0.08em] text-slate-400 sm:text-[10px] sm:tracking-[0.14em]">
-        P&lt;DEMO&lt;&lt;{(fullName || 'TRAVELER').replace(/\s+/g, '<').toUpperCase()}
+        P&lt;IND&lt;&lt;{(fullName || 'TRAVELER').replace(/\s+/g, '<').toUpperCase()}
         &lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
         <br />
-        {(passportNumber || 'DEMO842910').toUpperCase()}0DEMO9605148M3108224&lt;&lt;&lt;&lt;&lt;04
+        {(passportNumber || 'P0000000').toUpperCase()}0IND9605148M3108224&lt;&lt;&lt;&lt;&lt;04
       </div>
     </div>
   );

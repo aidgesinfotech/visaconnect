@@ -166,11 +166,11 @@ export default function AssistantPage() {
 
     initiateWhatsAppConnection({
       customer: activeCustomer || {
-        id: 'cust-alex',
-        name: 'Alex Morgan (Demo)',
-        email: 'alex.morgan@visaconnect.demo',
-        phone: '+1 202 555 0142',
-        verificationStatus: 'verified',
+        id: 'cust-guest',
+        name: 'Guest Traveler',
+        email: 'guest@visaigo.in',
+        phone: '+91 98765 43210',
+        verificationStatus: 'pending',
       },
       agent: matchedAgent,
       country: targetCountry,

@@ -17,6 +17,8 @@ const LegalPage = lazy(() => import('./pages/LegalPage'));
 const AgentPortal = lazy(() => import('./pages/AgentPortal'));
 const AdminPortal = lazy(() => import('./pages/AdminPortal'));
 const HowToDownloadPage = lazy(() => import('./pages/HowToDownloadPage'));
+const ServiceCategoryPage = lazy(() => import('./pages/ServiceCategoryPage'));
+const SpecialistDetailPage = lazy(() => import('./pages/SpecialistDetailPage'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -58,6 +60,11 @@ function AppShell() {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/destinations" element={<DestinationsPage />} />
+            <Route path="/student-loan-agents" element={<ServiceCategoryPage category="student_loan" />} />
+            <Route path="/passport-agents" element={<ServiceCategoryPage category="passport" />} />
+            <Route path="/flight-ticket-agents" element={<ServiceCategoryPage category="flight_ticket" />} />
+            <Route path="/specialists/:agentId" element={<SpecialistDetailPage />} />
+            <Route path="/agents/:agentId" element={<SpecialistDetailPage />} />
             <Route path="/assistant" element={<AssistantPage />} />
             <Route path="/customer" element={<CustomerPortal />} />
             <Route path="/customer/country/:countryId" element={<CountryDetailPage />} />
