@@ -49,18 +49,50 @@ export const VISA_CATEGORIES_DETAIL = [
   },
   {
     id: 'Tourist',
-    title: 'Business, Conference & Visitor Visas',
+    title: 'Visitor & Tourism Visas',
     subtitle: 'Embassy-ready itineraries, sponsor letters & refusal prevention',
     avgApproval: '96.1%',
     typicalTimeline: '1 – 4 weeks',
     description:
-      'For founders attending global summits, corporate travelers, and families visiting relatives abroad. Eliminates common refusal triggers like weak home-country ties or inconsistent bank balances.',
+      'For holidays and family visits abroad. Eliminates common refusal triggers like weak home-country ties or inconsistent bank balances.',
     topDestinations: ['Schengen (France / Germany / Switzerland)', 'United States (B1/B2)', 'United Kingdom (Standard Visitor)', 'Japan (eVisa)'],
     checklist: [
-      'Employer Leave Approval (NOC) or Business Registration',
       '6-Month Liquid Bank Statements & Income Tax Filings',
       'Confirmed Round-Trip Flight & Accommodation Schedule',
       'Invitation Letter & Host Residency Proof (if sponsored)',
+      'Clear travel purpose and return-ties evidence',
+    ],
+  },
+  {
+    id: 'Business',
+    title: 'Business & Conference Visas',
+    subtitle: 'Invitation letters, employer NOC & trip-purpose alignment',
+    avgApproval: '95.4%',
+    typicalTimeline: '1 – 3 weeks',
+    description:
+      'For founders, sales teams, and corporate travelers attending meetings, trade shows, or short commercial visits without taking local employment.',
+    topDestinations: ['United States (B-1)', 'United Kingdom (Business Visitor)', 'Schengen Business', 'UAE / Singapore short-stay'],
+    checklist: [
+      'Company invitation or event registration',
+      'Employer NOC / leave approval or business registration',
+      '6-Month bank statements matching trip length',
+      'Confirmed itinerary, lodging, and return tickets',
+    ],
+  },
+  {
+    id: 'Transit',
+    title: 'Transit & Airport Connection Visas',
+    subtitle: 'Layover rules, airside checks & onward-ticket proof',
+    avgApproval: '97.2%',
+    typicalTimeline: '3 – 10 days',
+    description:
+      'For passengers connecting through a hub who may need an airport transit visa or short layover clearance before continuing to the final destination.',
+    topDestinations: ['Schengen Airport Transit (Type A)', 'United Kingdom Transit', 'United States C-1', 'Singapore / UAE layover'],
+    checklist: [
+      'Confirmed onward ticket to the final destination',
+      'Valid visa for the final destination (if required)',
+      'Passport validity covering the full journey',
+      'Layover duration and airside / landside rule check',
     ],
   },
 ];
@@ -82,7 +114,7 @@ export const VISA_CASE_STUDIES = [
     rating: 5,
     agentName: 'Sarah Thompson (RCIC)',
     quote:
-      'My previous file had a 2-year study gap concern. Sarah restructured my SOP and financial affidavit over WhatsApp—my Canadian study permit came through in under 3 weeks without a single query.',
+      'My previous file had a 2-year study gap concern. Sarah restructured my SOP and financial affidavit over VISAIGO chat—my Canadian study permit came through in under 3 weeks without a single query.',
     badge: 'Gap Case Approved',
   },
   {
@@ -120,7 +152,7 @@ export const VISA_CASE_STUDIES = [
     rating: 5,
     agentName: 'Chloe Bennett (MARA)',
     quote:
-      'Every document requirement and skills assessment detail was crystal clear before biometrics. Direct WhatsApp access to a MARA-licensed specialist saved my family months of guesswork.',
+      'Every document requirement and skills assessment detail was crystal clear before biometrics. Direct in-app chat with a MARA-licensed specialist saved my family months of guesswork.',
     badge: 'Skills Cleared',
   },
   {
@@ -170,8 +202,8 @@ export const VISA_CASE_STUDIES = [
     countryId: 'france',
     iso2: 'FR',
     flag: '🇫🇷',
-    category: 'Tourist',
-    visaType: 'Multi-Entry Business & Tourist',
+    category: 'Business',
+    visaType: 'Multi-Entry Business Visitor',
     timeline: 'Approved in 11 Days',
     date: 'Nov 2026',
     rating: 5,

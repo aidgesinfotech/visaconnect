@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "VISAIGO",
+  "short_name": "VISAIGO",
+  "description": "Plan your visa journey and access your VISAIGO customer workspace.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0847ba",
+  "icons": [
+    { "src": "/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

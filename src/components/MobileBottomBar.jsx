@@ -156,7 +156,7 @@ export default function MobileBottomBar() {
       )}
 
       {/* SLIM EXPANDABLE PILL MOBILE DOCK */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-[15px] pb-3 md:hidden">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-[15px] pb-[calc(12px+env(safe-area-inset-bottom,0px))] md:hidden">
         <nav
           aria-label="Mobile app navigation"
           className="pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-1 rounded-[15px] border border-[#d6e4ff]/90 bg-white/95 p-1.5 shadow-[0_12px_36px_rgba(8,71,186,0.18)] backdrop-blur-xl"

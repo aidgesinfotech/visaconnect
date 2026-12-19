@@ -1,18 +1,48 @@
-import React from 'react';
+import { ExternalLink, Mail, MapPin, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import {
-  Download,
-  ExternalLink,
-  Mail,
-  MapPin,
-  Phone,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
 import { useDemo } from '../context/DemoContext';
+
+const services = [
+  ['/customer', 'Customer Visa Portal'],
+  ['/student-loan-agents', 'Student Loan Agents'],
+  ['/passport-agents', 'Passport Agents'],
+  ['/flight-ticket-agents', 'Flight Ticket Agents'],
+  ['/visa-verifiers', 'Visa Verifiers'],
+  ['/legal-advisors', 'Legal Advisors'],
+  ['/assistant', 'AI Assistant'],
+  ['/how-to-download', 'Get the App'],
+  ['/join-as-agent', 'Join as an agent'],
+];
+const policies = [
+  ['/privacy', 'Privacy Policy'],
+  ['/terms', 'Terms of Service'],
+  ['/refunds', 'Refund Policy'],
+];
+const linkClass = 'inline-flex min-h-9 items-center rounded-sm text-sm text-[#455b78] transition-colors hover:text-[#0847BA] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0847BA] md:min-h-8';
+
+function FooterLinks({ title, items, className }) {
+  return (
+    <nav aria-label={title} className={className}>
+      <h2 className="text-sm font-bold text-[#142a49]">{title}</h2>
+      <ul className="mt-2.5">
+        {items.map(([url, label]) => (
+          <li key={url}><Link to={url} className={linkClass}>{label}</Link></li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 export default function Footer() {
   const { siteSettings, countries } = useDemo();
+  const brand = siteSettings?.brandName || 'VISAIGO';
+  const destinations = [
+    ['/destinations', `All ${countries.length || 195} Countries`],
+    ['/customer/country/canada', 'Canada'],
+    ['/customer/country/united-kingdom', 'United Kingdom'],
+    ['/customer/country/australia', 'Australia'],
+    ['/customer/country/germany', 'Germany'],
+  ];
 
   const socialLinks = [
     { label: 'Instagram', url: siteSettings?.socialInstagram },
@@ -20,193 +50,64 @@ export default function Footer() {
     { label: 'YouTube', url: siteSettings?.socialYoutube },
     { label: 'Facebook', url: siteSettings?.socialFacebook },
     { label: 'X / Twitter', url: siteSettings?.socialX },
-  ].filter((s) => Boolean(s.url && s.url.trim()));
+  ].filter(({ url }) => Boolean(url?.trim()));
 
   return (
-    <footer className="border-t border-[#e4ecfa] bg-[#062b73] pb-24 text-blue-100 md:pb-12">
-      <div className="mx-auto w-full max-w-[1440px] px-[15px] py-12 md:px-[30px]">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="lg:col-span-2">
-            <Link
-              to="/"
-              className="inline-flex items-center rounded-2xl bg-white px-4 py-2 shadow-sm"
-            >
+    <footer className="mobile-safe-bottom border-t border-[#e5edf8] bg-white text-[#455b78]">
+      <div className="mx-auto w-full max-w-[1440px] px-[15px] pt-5 md:px-[30px] md:pt-12">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-6 lg:grid-cols-[minmax(240px,1.7fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-8">
+          <div className="col-span-2 border-b border-[#eaf0f8] pb-5 text-center lg:col-span-1 lg:border-b-0 lg:pb-0 lg:text-left">
+            <Link to="/" className="inline-flex max-w-full items-center rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0847BA]">
               <img
                 src={siteSettings?.logoUrl || '/logo.png'}
-                alt={`${siteSettings?.brandName || 'VISAIGO'} — ${siteSettings?.tagline || ''}`}
-                className="h-9 w-auto object-contain"
+                alt={brand}
+                className="h-16 w-auto max-w-full object-contain object-left sm:h-[76px]"
               />
             </Link>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-blue-100/85">
-              {siteSettings?.footerDescription}
-            </p>
-
-            {/* Business Contact Details (Admin-editable) */}
-            <div className="mt-4 space-y-1.5 text-xs text-blue-100/90">
+            {siteSettings?.footerDescription && <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-[#455b78] lg:mx-0 lg:mt-2">{siteSettings.footerDescription}</p>}
+            <address className="mx-auto mt-3 grid w-fit max-w-full gap-2 text-left text-sm leading-relaxed not-italic lg:mx-0 lg:mt-4">
               {siteSettings?.supportEmail && (
-                <p className="flex items-center gap-2">
-                  <Mail className="h-3.5 w-3.5 text-[#FE9203]" />
-                  <span>{siteSettings.supportEmail}</span>
+                <p className="flex items-start gap-2.5 break-all">
+                  <Mail aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#0847BA]" /> {siteSettings.supportEmail}
                 </p>
               )}
               {siteSettings?.supportPhone && (
-                <p className="flex items-center gap-2">
-                  <Phone className="h-3.5 w-3.5 text-[#FE9203]" />
-                  <span>{siteSettings.supportPhone}</span>
+                <p className="flex items-start gap-2.5">
+                  <Phone aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#0847BA]" /> {siteSettings.supportPhone}
                 </p>
               )}
               {siteSettings?.officeAddress && (
-                <p className="flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-[#FE9203]" />
-                  <span>{siteSettings.officeAddress}</span>
+                <p className="flex items-start gap-2.5">
+                  <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#0847BA]" /> {siteSettings.officeAddress}
                 </p>
               )}
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-xs text-white">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#FE9203]" />
-                Encrypted KYC &amp; Verified Specialists
-              </span>
-              <Link
-                to="/how-to-download"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#FE9203] px-3 py-1.5 text-xs text-white hover:bg-[#e07e00]"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Get Mobile App
-              </Link>
-            </div>
+            </address>
           </div>
 
-          <div>
-            <h4 className="text-xs uppercase tracking-wider text-white">Destinations</h4>
-            <ul className="mt-3 space-y-2 text-sm text-blue-100/80">
-              <li>
-                <Link to="/destinations" className="transition hover:text-[#FE9203]">
-                  All {countries.length || 195} Countries
-                </Link>
-              </li>
-              <li>
-                <Link to="/customer/country/canada" className="transition hover:text-[#FE9203]">
-                  Canada Study &amp; Express Entry
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/customer/country/united-kingdom"
-                  className="transition hover:text-[#FE9203]"
-                >
-                  UK Skilled Worker &amp; CAS
-                </Link>
-              </li>
-              <li>
-                <Link to="/customer/country/australia" className="transition hover:text-[#FE9203]">
-                  Australia Subclass 500 &amp; 189
-                </Link>
-              </li>
-              <li>
-                <Link to="/customer/country/germany" className="transition hover:text-[#FE9203]">
-                  Germany Opportunity Card
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-xs uppercase tracking-wider text-white">Services</h4>
-            <ul className="mt-3 space-y-2 text-sm text-blue-100/80">
-              <li>
-                <Link to="/customer" className="transition hover:text-[#FE9203]">
-                  Customer Visa Portal
-                </Link>
-              </li>
-              <li>
-                <Link to="/student-loan-agents" className="transition hover:text-[#FE9203]">
-                  Student Loan Agents (Free)
-                </Link>
-              </li>
-              <li>
-                <Link to="/passport-agents" className="transition hover:text-[#FE9203]">
-                  Passport Agents (Free)
-                </Link>
-              </li>
-              <li>
-                <Link to="/flight-ticket-agents" className="transition hover:text-[#FE9203]">
-                  Flight Ticket Agents (Free)
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/assistant"
-                  className="inline-flex items-center gap-1 transition hover:text-[#FE9203]"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-[#FE9203]" /> AI Assistant
-                </Link>
-              </li>
-              <li>
-                <Link to="/how-to-download" className="transition hover:text-[#FE9203]">
-                  How to Download App
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-xs uppercase tracking-wider text-white">Legal &amp; Social</h4>
-            <ul className="mt-3 space-y-2 text-sm text-blue-100/80">
-              <li>
-                <Link to="/privacy" className="transition hover:text-[#FE9203]">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/terms" className="transition hover:text-[#FE9203]">
-                  Terms of Service
-                </Link>
-              </li>
-              <li>
-                <Link to="/refunds" className="transition hover:text-[#FE9203]">
-                  Refund Policy
-                </Link>
-              </li>
-            </ul>
-
+          <FooterLinks title="Destinations" items={destinations} className="lg:border-l lg:border-[#e5edf8] lg:pl-6" />
+          <FooterLinks title="Services" items={services} className="border-l border-[#e5edf8] pl-4 lg:pl-6" />
+          <div className="col-span-2 grid grid-cols-2 gap-5 border-t border-[#e5edf8] pt-5 lg:col-span-1 lg:grid-cols-1 lg:content-start lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+            <FooterLinks title="Legal" items={policies} />
             {socialLinks.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {socialLinks.map((s) => (
-                  <a
-                    key={s.label}
-                    href={s.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] text-white transition hover:bg-[#FE9203]"
-                  >
-                    <span>{s.label}</span>
-                    <ExternalLink className="h-2.5 w-2.5" />
-                  </a>
-                ))}
-              </div>
+              <nav aria-label="Social links" className="border-l border-[#e5edf8] pl-4 lg:border-t lg:border-l-0 lg:pt-4 lg:pl-0">
+                <h2 className="text-sm font-bold text-[#142a49]">Follow {brand}</h2>
+                <ul className="mt-2.5 flex flex-wrap gap-1.5">
+                  {socialLinks.map(({ label, url }) => (
+                    <li key={label}>
+                      <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-8 items-center gap-1 rounded-[9px] border border-[#dce7f8] bg-[#f5f8ff] px-2 text-xs font-medium text-[#24456c] hover:bg-[#eaf2ff]">
+                        {label} <ExternalLink aria-hidden="true" className="size-3" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
             )}
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/15 pt-6 text-xs text-blue-200/80 sm:flex-row">
-          <p>
-            © 2026 {siteSettings?.brandName || 'VISAIGO'}® — {siteSettings?.tagline || 'Fly · Travel · Settle · Thrive'}.
-          </p>
-          <div className="flex items-center gap-3">
-            <Link to="/privacy" className="hover:text-white">
-              Privacy
-            </Link>
-            <span>·</span>
-            <Link to="/terms" className="hover:text-white">
-              Terms
-            </Link>
-            <span>·</span>
-            <Link to="/refunds" className="hover:text-white">
-              Refunds
-            </Link>
-          </div>
+        <div className="mt-5 flex flex-col items-center gap-1 border-t border-[#e5edf8] py-3 text-center text-xs text-[#52647b] sm:mt-9 sm:flex-row sm:justify-between sm:gap-2 sm:py-4">
+          <p>© {new Date().getFullYear()} {brand}</p>
+          {siteSettings?.tagline && <p>{siteSettings.tagline}</p>}
         </div>
       </div>
     </footer>

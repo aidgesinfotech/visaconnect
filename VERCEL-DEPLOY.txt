@@ -1,0 +1,23 @@
+VISAIGO — Vercel deploy
+=======================
+
+1. Unzip this folder.
+2. vercel.com → Add New Project → upload/import this folder
+   OR: npx vercel --prod
+3. Framework: Vite (already set in vercel.json)
+4. Add Environment Variables from .env.example:
+   DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME
+   PAYMENT_CONFIG_KEY
+   FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_BASE_URL, FTP_UPLOAD_DIR
+   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT
+   Optional: RAZORPAY_*, GOOGLE_CONFIG_KEY, CORS_ORIGINS, APP_URL
+5. Hostinger MySQL → Remote MySQL → allow Vercel (or % for temp)
+6. After deploy open:
+   https://YOUR-APP.vercel.app/api/health
+   It should return {"ok":true,"db":"connected"}
+
+Notes
+- Do not upload .env or creds.txt
+- Chat uses HTTP polling on Vercel (WebSockets are not used)
+- Large uploads may hit Vercel body limits
+- ID Analyzer keys stay in Admin → Visa Verify API

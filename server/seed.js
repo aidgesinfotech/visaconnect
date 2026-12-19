@@ -1,22 +1,77 @@
 import bcrypt from 'bcryptjs';
-import { pool } from './db.js';
+import { pool, safeJsonParse } from './db.js';
+import { env } from './env.js';
 import { ALL_195_COUNTRIES } from './data/countries197.js';
+import { withCoreVisaTypes } from '../shared/visaTypes.js';
 import { ensureCountryImages } from './scripts/generateCountryImages.js';
+import { ensureQaDemoEngagement } from './seedDemoEngagement.js';
+
+function buildAddonPackages(countryId, countryName, startingPrice = 120) {
+  const base = Math.max(99, Number(startingPrice) || 120);
+  return [
+    {
+      id: `${countryId}-business`,
+      category: 'Business',
+      title: `${countryName} Business Visa Prep`,
+      price: Math.round(base * 1.15),
+      timeline: '1–3 weeks',
+      description: `Invitation, employer letter, and itinerary review for short business visits to ${countryName}.`,
+      features: ['Invitation / NOC audit', 'Meeting itinerary alignment', 'Funding checklist'],
+      eligibility: `For meetings, conferences, and commercial visits to ${countryName}.`,
+    },
+    {
+      id: `${countryId}-transit`,
+      category: 'Transit',
+      title: `${countryName} Transit Clearance`,
+      price: Math.round(base * 0.65),
+      timeline: '3–10 days',
+      description: `Confirm layover rules and assemble onward tickets for transit through ${countryName}.`,
+      features: ['Airside / layover check', 'Onward ticket pairing', 'Airline document list'],
+      eligibility: `For passengers connecting through ${countryName}.`,
+    },
+  ];
+}
+
+async function ensureBusinessTransitVisaTypes() {
+  const [rows] = await pool.query('SELECT id, name, starting_price, visa_categories, packages FROM countries');
+  let updated = 0;
+  for (const row of rows) {
+    const prevCategories = safeJsonParse(row.visa_categories, []);
+    const prevPackages = safeJsonParse(row.packages, []);
+    const categories = withCoreVisaTypes(prevCategories);
+    const packages = Array.isArray(prevPackages) ? [...prevPackages] : [];
+    const hasBusiness = packages.some((pkg) => pkg?.category === 'Business' || pkg?.id === `${row.id}-business`);
+    const hasTransit = packages.some((pkg) => pkg?.category === 'Transit' || pkg?.id === `${row.id}-transit`);
+    const addons = buildAddonPackages(row.id, row.name, row.starting_price).filter((pkg) => {
+      if (pkg.category === 'Business' && hasBusiness) return false;
+      if (pkg.category === 'Transit' && hasTransit) return false;
+      return true;
+    });
+    const nextPackages = addons.length ? [...packages, ...addons] : packages;
+    const nextCats = JSON.stringify(categories);
+    const nextPkgs = JSON.stringify(nextPackages);
+    if (JSON.stringify(prevCategories) === nextCats && JSON.stringify(prevPackages) === nextPkgs) continue;
+    await pool.query(
+      'UPDATE countries SET visa_categories = ?, packages = ? WHERE id = ?',
+      [nextCats, nextPkgs, row.id]
+    );
+    updated += 1;
+  }
+  if (updated) console.log(`Added Business & Transit visa types on ${updated} countries.`);
+}
 
 export async function seedDatabaseIfNeeded() {
-  ensureCountryImages();
+  if (!process.env.VERCEL) ensureCountryImages();
 
-  // 1. Keep exact 195 UN sovereign countries synced with real local JPG images & SVG flags
-  await pool.query("DELETE FROM countries WHERE id IN ('kosovo', 'taiwan')");
-  const [[{ svgOrMissingFlags }]] = await pool.query(
-    "SELECT COUNT(*) AS svgOrMissingFlags FROM countries WHERE image LIKE '%.svg' OR flag_url = '' OR flag_url IS NULL"
-  );
-  const [[{ countryCount }]] = await pool.query('SELECT COUNT(*) AS countryCount FROM countries');
-  if (countryCount !== ALL_195_COUNTRIES.length || svgOrMissingFlags > 0) {
-    console.log(`Syncing all ${ALL_195_COUNTRIES.length} countries (real JPG images + vector flags) into MySQL...`);
+  // Import missing country reference records without replacing records maintained in MySQL.
+  const [existingCountries] = await pool.query('SELECT id, iso2 FROM countries');
+  const existingIds = new Set(existingCountries.map(({ id }) => id));
+  const existingCodes = new Set(existingCountries.map(({ iso2 }) => iso2?.toLowerCase()));
+  const missingCountries = ALL_195_COUNTRIES.filter(({ id, iso2 }) => !existingIds.has(id) && !existingCodes.has(iso2.toLowerCase()));
+  if (missingCountries.length) {
     const chunkSize = 50;
-    for (let i = 0; i < ALL_195_COUNTRIES.length; i += chunkSize) {
-      const batch = ALL_195_COUNTRIES.slice(i, i + chunkSize);
+    for (let i = 0; i < missingCountries.length; i += chunkSize) {
+      const batch = missingCountries.slice(i, i + chunkSize);
       const values = batch.map((c) => [
         c.id,
         c.iso2,
@@ -39,20 +94,14 @@ export async function seedDatabaseIfNeeded() {
         `INSERT INTO countries
           (id, iso2, name, flag, flag_url, region, city, tagline, summary, image, visa_categories, avg_processing, approval_rate, starting_price, packages, checklist)
          VALUES ?
-         ON DUPLICATE KEY UPDATE
-          iso2 = VALUES(iso2),
-          name = VALUES(name),
-          flag = VALUES(flag),
-          flag_url = VALUES(flag_url),
-          image = VALUES(image),
-          tagline = VALUES(tagline),
-          packages = VALUES(packages),
-          checklist = VALUES(checklist)`,
+         ON DUPLICATE KEY UPDATE id = countries.id`,
         [values]
       );
     }
-    console.log(`${ALL_195_COUNTRIES.length} countries synced cleanly.`);
+    console.log(`Imported ${missingCountries.length} missing country records.`);
   }
+
+  await ensureBusinessTransitVisaTypes();
 
   // 1B. Seed default Site Branding, Logo, Business Details & Social Media (Admin editable)
   const [[{ settingsCount }]] = await pool.query('SELECT COUNT(*) AS settingsCount FROM site_settings');
@@ -67,7 +116,7 @@ export async function seedDatabaseIfNeeded() {
         'VISAIGO',
         'Fly · Travel · Settle · Thrive',
         '/logo.png',
-        'support@visaigo.in',
+        'support@visaigo.com',
         '+91 98200 11223',
         '+919820011223',
         'Bandra Kurla Complex, Mumbai · Surat · London · Toronto',
@@ -83,8 +132,6 @@ export async function seedDatabaseIfNeeded() {
 
   await pool.query("UPDATE site_settings SET footer_description = REPLACE(footer_description, '197 countries', '195 countries') WHERE footer_description LIKE '%197 countries%'");
   await pool.query("UPDATE agent_plans SET features = REPLACE(features, '197 world countries', '195 world countries') WHERE features LIKE '%197 world countries%'");
-  await pool.query("UPDATE customers SET email = REPLACE(email, '.demo', '.in') WHERE email LIKE '%.demo'");
-  await pool.query("UPDATE agents SET email = REPLACE(email, '.demo', '.in'), website_url = REPLACE(website_url, '.demo', '.in') WHERE email LIKE '%.demo'");
 
   // 2. Seed 4 Agent Type Subscription Plans (Admin editable)
   const [[{ planCount }]] = await pool.query('SELECT COUNT(*) AS planCount FROM agent_plans');
@@ -159,6 +206,17 @@ export async function seedDatabaseIfNeeded() {
     );
   }
 
+  await pool.query(`
+    INSERT IGNORE INTO agent_plans
+      (agent_type, display_name, plan_title, monthly_fee_inr, customer_access_type, customer_pass_fee_inr, description, features)
+    VALUES ?
+  `, [[
+    ['visa_verifier', 'Visa Verifier', 'Visa Verification Partner', 3000, 'paid_application', 499,
+      'Review test-paid visa applications and send replies to customers in their dashboard.', JSON.stringify(['Assigned applications', 'Private review dashboard'])],
+    ['legal_advisor', 'Legal Advisor', 'Immigration Legal Partner', 3000, 'free_home', 0,
+      'Connect with customers seeking immigration-related legal advice.', JSON.stringify(['Public specialist profile', 'Direct WhatsApp inquiries'])],
+  ]]);
+
   // 3. Seed Admin account
   const [[{ adminCount }]] = await pool.query('SELECT COUNT(*) AS adminCount FROM admins');
   if (adminCount === 0) {
@@ -168,6 +226,17 @@ export async function seedDatabaseIfNeeded() {
       ['admin-1', 'Super Admin', 'admin@visaigo.com', adminHash, 'Super Admin']
     );
   }
+
+  // QA demo logins (customer@demo.test ↔ visa@demo.test): active Canada pass + sample chat
+  try {
+    const demo = await ensureQaDemoEngagement();
+    if (demo.ok) console.log(`QA demo chat ready · pass until ${demo.passExpiresAt}`);
+    else console.warn('QA demo chat skipped:', demo.error);
+  } catch (err) {
+    console.warn('QA demo chat seed failed:', err.message);
+  }
+
+  if (!env.seedDemoData) return;
 
   // 4. Seed Verified Active Agents across all 4 categories (Visa, Student Loan, Passport, Flight Ticket)
   const [[{ agentCount }]] = await pool.query('SELECT COUNT(*) AS agentCount FROM agents');
@@ -745,4 +814,5 @@ export async function seedDatabaseIfNeeded() {
       ]
     );
   }
+
 }

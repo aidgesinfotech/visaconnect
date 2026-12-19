@@ -1,15 +1,17 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { COUNTRIES as FALLBACK_COUNTRIES, CUSTOMER_COUNTRY_PASS_INR } from '../data/mockData';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { openCheckout } from '../components/checkout';
+import { COUNTRIES as FALLBACK_COUNTRIES } from '../data/mockData';
+import { disconnectChatSocket } from '../utils/chatSocket';
 
 const TOKEN_KEYS = {
   customer: 'visaigo_customer_token',
   agent: 'visaigo_agent_token',
-  admin: 'visaigo_admin_token',
 };
 
 const DemoContext = createContext(null);
 
-async function apiFetch(url, { method = 'GET', body, token, isFormData = false } = {}) {
+async function apiFetch(url, { method = 'GET', body, token, isFormData = false, download = false } = {}) {
   const headers = {};
   if (!isFormData) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -17,17 +19,37 @@ async function apiFetch(url, { method = 'GET', body, token, isFormData = false }
   const res = await fetch(url, {
     method,
     headers,
+    credentials: 'include',
+    cache: token ? 'no-store' : undefined,
     body: isFormData ? body : body ? JSON.stringify(body) : undefined,
   });
 
+  if (download && res.ok) return res.blob();
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status });
   }
   return data;
 }
 
+async function loadSessionData(request) {
+  for (const delay of [500, 1000, 2000, 3000]) {
+    try {
+      return await request();
+    } catch (error) {
+      if (error.status && error.status < 500) throw error;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+  return request();
+}
+
+const visaVerificationRequest = (role, suffix = '', options = {}) =>
+  apiFetch(`/api/${role}/visa-verifications${suffix}`, { ...options, token: localStorage.getItem(TOKEN_KEYS[role]) });
+
 export function DemoProvider({ children }) {
+  const navigate = useNavigate();
+  const [billing, setBilling] = useState({ passFeeInr: 99, passDays: 1 });
   const [countries, setCountries] = useState(FALLBACK_COUNTRIES);
   const [agentPlans, setAgentPlans] = useState([
     {
@@ -36,7 +58,7 @@ export function DemoProvider({ children }) {
       planTitle: 'Global Visa Partner Pro',
       monthlyFeeInr: 5000,
       customerAccessType: 'paid_24h',
-      customerPassFeeInr: 499,
+      customerPassFeeInr: 99,
       description: 'Monthly partner listing across licensed countries.',
       features: [],
     },
@@ -72,17 +94,19 @@ export function DemoProvider({ children }) {
     },
   ]);
   const [agents, setAgents] = useState([]);
-  const [customers, setCustomers] = useState([]);
-  const [leads, setLeads] = useState([]);
-  const [logs, setLogs] = useState([]);
+  const [customerLeads, setCustomerLeads] = useState([]);
+  const [agentLeads, setAgentLeads] = useState([]);
   const [activeCustomer, setActiveCustomer] = useState(null);
   const [activeAgent, setActiveAgent] = useState(null);
-  const [activeAdmin, setActiveAdmin] = useState(null);
+  const [adminOverview, setAdminOverview] = useState(null);
+  const [adminLoading, setAdminLoading] = useState(true);
+  const activeAdmin = adminOverview?.admin ?? null;
+  const adminSessionVersion = useRef(0);
   const [siteSettings, setSiteSettings] = useState({
     brandName: 'VISAIGO',
     tagline: 'Fly · Travel · Settle · Thrive',
     logoUrl: '/logo.png',
-    supportEmail: 'support@visaigo.in',
+    supportEmail: 'support@visaigo.com',
     supportPhone: '+91 98200 11223',
     whatsappNumber: '+919820011223',
     officeAddress: 'Bandra Kurla Complex, Mumbai · Surat · London · Toronto',
@@ -96,94 +120,106 @@ export function DemoProvider({ children }) {
   });
   const [loading, setLoading] = useState(true);
 
-  const [toast, setToast] = useState(null);
-  const [whatsappModal, setWhatsappModal] = useState(null);
+  const [toasts, setToasts] = useState([]);
+  const toastSequence = useRef(0);
 
   const showToast = useCallback((message, type = 'success') => {
-    setToast({ id: Date.now(), message, type });
-    setTimeout(() => {
-      setToast((prev) => (prev && Date.now() - prev.id >= 3800 ? null : prev));
-    }, 4000);
+    const id = ++toastSequence.current;
+    setToasts((current) => [...current, { id, message, type }].slice(-5));
+  }, []);
+  const dismissToast = useCallback((id) => {
+    setToasts((current) => current.filter((toast) => toast.id !== id));
   }, []);
 
-  const hydrateFromBackend = useCallback(async () => {
+  const adminFetch = useCallback(async (url, options) => {
+    const version = adminSessionVersion.current;
     try {
-      const custToken = localStorage.getItem(TOKEN_KEYS.customer);
-      const agentToken = localStorage.getItem(TOKEN_KEYS.agent);
-      const adminToken = localStorage.getItem(TOKEN_KEYS.admin);
-
-      const publicBoot = await apiFetch('/api/bootstrap');
-      setCountries(publicBoot.countries || FALLBACK_COUNTRIES);
-      if (publicBoot.agentPlans?.length) setAgentPlans(publicBoot.agentPlans);
-      if (publicBoot.siteSettings) setSiteSettings(publicBoot.siteSettings);
-      setAgents(publicBoot.agents || []);
-
-      if (custToken) {
-        try {
-          const cBoot = await apiFetch('/api/bootstrap', { token: custToken });
-          if (cBoot.currentCustomer) {
-            setActiveCustomer(cBoot.currentCustomer);
-            if (cBoot.leads) setLeads(cBoot.leads);
-          } else {
-            localStorage.removeItem(TOKEN_KEYS.customer);
-          }
-        } catch {
-          localStorage.removeItem(TOKEN_KEYS.customer);
-        }
+      return await apiFetch(url, options);
+    } catch (error) {
+      if (error.status === 401 && version === adminSessionVersion.current) {
+        setAdminOverview(null);
       }
-
-      if (agentToken) {
-        try {
-          const aBoot = await apiFetch('/api/bootstrap', { token: agentToken });
-          if (aBoot.currentAgent) {
-            setActiveAgent(aBoot.currentAgent);
-            if (!custToken && aBoot.leads) setLeads(aBoot.leads);
-          } else {
-            localStorage.removeItem(TOKEN_KEYS.agent);
-          }
-        } catch {
-          localStorage.removeItem(TOKEN_KEYS.agent);
-        }
-      }
-
-      if (adminToken) {
-        try {
-          const adm = await apiFetch('/api/admin/overview', { token: adminToken });
-          setActiveAdmin({ id: 'admin-1', name: 'Super Admin', email: 'admin@visaigo.com' });
-          setAgents(adm.agents || []);
-          setCustomers(adm.customers || []);
-          setLeads(adm.leads || []);
-          setLogs(adm.logs || []);
-          if (adm.agentPlans?.length) setAgentPlans(adm.agentPlans);
-          if (adm.siteSettings) setSiteSettings(adm.siteSettings);
-        } catch {
-          localStorage.removeItem(TOKEN_KEYS.admin);
-        }
-      }
-    } catch (err) {
-      console.error('Bootstrap failed:', err);
-    } finally {
-      setLoading(false);
+      throw error;
     }
+  }, []);
+
+  const refreshAdminOverview = useCallback(async () => {
+    const version = adminSessionVersion.current;
+    const overview = await loadSessionData(() => adminFetch('/api/admin/overview'));
+    if (version === adminSessionVersion.current) setAdminOverview(overview);
+  }, [adminFetch]);
+
+  const hydrateFromBackend = useCallback(async () => {
+    const restoreRole = async (role, accountKey, setAccount, setRoleLeads) => {
+      const storageKey = TOKEN_KEYS[role];
+      const token = localStorage.getItem(storageKey);
+      if (!token) {
+        setAccount(null);
+        setRoleLeads([]);
+        return;
+      }
+      const data = await loadSessionData(() => apiFetch(`/api/bootstrap?session=${role}`, { token }));
+      if (localStorage.getItem(storageKey) !== token) return;
+      const account = data[accountKey];
+      if (!account) localStorage.removeItem(storageKey);
+      setAccount(account || null);
+      setRoleLeads(account ? data.leads || [] : []);
+    };
+
+    const publicData = loadSessionData(() => apiFetch('/api/bootstrap')).then((data) => {
+      if (data.billing) {
+        setBilling({
+          passFeeInr: data.billing.passFeeInr,
+          passDays:
+            data.billing.passDays
+            ?? Math.max(1, Math.round(Number(data.billing.passHours || 24) / 24)),
+        });
+      }
+      setCountries(data.countries || FALLBACK_COUNTRIES);
+      if (data.agentPlans?.length) setAgentPlans(data.agentPlans);
+      if (data.siteSettings) setSiteSettings(data.siteSettings);
+      setAgents(data.agents || []);
+    });
+    const results = await Promise.allSettled([
+      publicData,
+      restoreRole('customer', 'currentCustomer', setActiveCustomer, setCustomerLeads),
+      restoreRole('agent', 'currentAgent', setActiveAgent, setAgentLeads),
+    ]);
+    for (const result of results) {
+      if (result.status === 'rejected') console.error('Workspace refresh failed:', result.reason);
+    }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
     hydrateFromBackend();
+    refreshAdminOverview()
+      .catch((error) => {
+        if (error.status !== 401) showToast('Could not load admin data. Please try again.', 'error');
+      })
+      .finally(() => setAdminLoading(false));
+  }, [hydrateFromBackend, refreshAdminOverview, showToast]);
+
+  useEffect(() => {
+    function syncSession(event) {
+      if (event.key === TOKEN_KEYS.agent || event.key === TOKEN_KEYS.customer || event.key === null) {
+        hydrateFromBackend();
+      }
+    }
+    window.addEventListener('storage', syncSession);
+    return () => window.removeEventListener('storage', syncSession);
   }, [hydrateFromBackend]);
 
   // --- Shared Hostinger FTP Upload & Delete helpers ---
-  const uploadFileToServer = async (file, folder = 'uploads') => {
+  const uploadFileToServer = async (file, folder, role = 'agent') => {
     const fd = new FormData();
     fd.append('file', file);
-    return apiFetch(`/api/upload?folder=${encodeURIComponent(folder)}`, {
+    return apiFetch(role === 'admin' ? '/api/admin/media' : `/api/upload?folder=${encodeURIComponent(folder)}`, {
+      token: role === 'admin' ? undefined : localStorage.getItem(TOKEN_KEYS[role]),
       method: 'POST',
       body: fd,
       isFormData: true,
     });
-  };
-
-  const deleteFileFromFtp = async (url) => {
-    return apiFetch('/api/upload', { method: 'DELETE', body: { url } });
   };
 
   // ================= CUSTOMER FLOWS =================
@@ -191,6 +227,7 @@ export function DemoProvider({ children }) {
     try {
       const data = await apiFetch('/api/auth/customer/register', {
         method: 'POST',
+        token: localStorage.getItem(TOKEN_KEYS.customer),
         body: { name, email, phone, password },
       });
       localStorage.setItem(TOKEN_KEYS.customer, data.token);
@@ -207,6 +244,7 @@ export function DemoProvider({ children }) {
     try {
       const data = await apiFetch('/api/auth/customer/login', {
         method: 'POST',
+        token: localStorage.getItem(TOKEN_KEYS.customer),
         body: { email, password },
       });
       localStorage.setItem(TOKEN_KEYS.customer, data.token);
@@ -220,24 +258,33 @@ export function DemoProvider({ children }) {
     }
   };
 
-  const logoutCustomer = () => {
-    localStorage.removeItem(TOKEN_KEYS.customer);
-    setActiveCustomer(null);
-    showToast('Signed out from Customer Portal.', 'info');
+  const logoutCustomer = async () => {
+    const token = localStorage.getItem(TOKEN_KEYS.customer);
+    try {
+      if (token) await apiFetch('/api/auth/customer/logout', { method: 'POST', token });
+      if (localStorage.getItem(TOKEN_KEYS.customer) !== token) return;
+      localStorage.removeItem(TOKEN_KEYS.customer);
+      disconnectChatSocket();
+      setActiveCustomer(null);
+      setCustomerLeads([]);
+      showToast('Signed out from Customer Portal.', 'info');
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
   };
 
-  const submitCustomerPassport = async (_custId, passportDetails, instantVerify = true) => {
+  const submitCustomerPassport = async (_custId, passportDetails) => {
     const token = localStorage.getItem(TOKEN_KEYS.customer);
     const data = await apiFetch('/api/customer/verify-passport', {
       method: 'POST',
       token,
-      body: { ...passportDetails, instantVerify },
+      body: { ...passportDetails },
     });
     setActiveCustomer(data.customer);
     showToast(
-      data.customer.verificationStatus === 'verified'
-        ? 'Verification complete! Select your target country.'
-        : 'Verification submitted! Waiting for Admin review.'
+      data.demoMode
+        ? 'Demo verify OK. Add ID Analyzer API key for live OCR.'
+        : 'Passport verified via ID Analyzer. Select your destination country.'
     );
     return data.customer;
   };
@@ -259,32 +306,27 @@ export function DemoProvider({ children }) {
     }
   };
 
-  const purchaseCustomerCountryPass = async (countryId) => {
-    try {
-      const token = localStorage.getItem(TOKEN_KEYS.customer);
-      const data = await apiFetch('/api/customer/purchase-pass', {
-        method: 'POST',
-        token,
-        body: { countryId },
-      });
-      setActiveCustomer(data.customer);
-      await hydrateFromBackend();
-      const chosen = countries.find((c) => c.id === countryId);
-      showToast(`₹${CUSTOMER_COUNTRY_PASS_INR} paid (${data.paymentRef})! ${chosen?.name || ''} Visa Agents unlocked for 24h.`);
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+  const checkout = (purpose, payload) => {
+    const role = purpose === 'membership' ? 'agent' : 'customer';
+    const owner = role === 'agent' ? activeAgent : activeCustomer;
+    const token = localStorage.getItem(TOKEN_KEYS[role]);
+    if (!owner || !token) throw new Error('Sign in to continue.');
+    return openCheckout((url, body) => apiFetch(url, { method: 'POST', token, body }), purpose, owner.id, payload);
   };
 
-  const expireCustomerCountryPassDemo = async (countryId) => {
-    const token = localStorage.getItem(TOKEN_KEYS.customer);
-    const data = await apiFetch('/api/customer/expire-pass', {
-      method: 'POST',
-      token,
-      body: { countryId },
-    });
-    setActiveCustomer(data.customer);
-    showToast('24-hour pass expired for testing renewal!', 'info');
+  const purchaseCustomerCountryPass = async (countryId) => {
+    try {
+      const result = await checkout('pass', { countryId, expectedAmount: billing.passFeeInr, expectedDurationDays: billing.passDays });
+      if (result.demo) {
+        await hydrateFromBackend();
+        showToast('Demo payment completed. Your destination pass is active.');
+        return;
+      }
+      await hydrateFromBackend();
+      showToast('Your destination pass is active.');
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
   };
 
   const toggleSavedDestination = async (countryId) => {
@@ -309,26 +351,11 @@ export function DemoProvider({ children }) {
   };
 
   // ================= AGENT FLOWS =================
-  const registerAgentAccount = async ({ name, email, phone, password, agency, agentType }) => {
-    try {
-      const data = await apiFetch('/api/auth/agent/register', {
-        method: 'POST',
-        body: { name, email, phone, password, agency, agentType },
-      });
-      localStorage.setItem(TOKEN_KEYS.agent, data.token);
-      setActiveAgent(data.agent);
-      showToast(`Partner account created for ${data.agent.name}! Submit your 5-part KYC next.`);
-      return data.agent;
-    } catch (err) {
-      showToast(err.message, 'error');
-      throw err;
-    }
-  };
-
   const loginAgentWithCredentials = async (email, password) => {
     try {
       const data = await apiFetch('/api/auth/agent/login', {
         method: 'POST',
+        token: localStorage.getItem(TOKEN_KEYS.agent),
         body: { email, password },
       });
       localStorage.setItem(TOKEN_KEYS.agent, data.token);
@@ -342,27 +369,28 @@ export function DemoProvider({ children }) {
     }
   };
 
-  const logoutAgent = () => {
-    localStorage.removeItem(TOKEN_KEYS.agent);
-    setActiveAgent(null);
-    showToast('Signed out from Agent Portal.', 'info');
-  };
-
-  const submitAgentKyc = async (payload) => {
+  const refreshAgentActivity = useCallback(async () => {
     const token = localStorage.getItem(TOKEN_KEYS.agent);
-    const data = await apiFetch('/api/agent/kyc', {
-      method: 'POST',
-      token,
-      body: payload,
-    });
+    if (!token) return;
+    const data = await apiFetch('/api/agent/activity', { token });
+    if (localStorage.getItem(TOKEN_KEYS.agent) !== token) return;
     setActiveAgent(data.agent);
-    await hydrateFromBackend();
-    showToast(
-      data.agent.verificationStatus === 'verified'
-        ? '5-Part KYC verified! Activate your monthly subscription plan next.'
-        : '5-Part KYC & Branding submitted! Pending Admin verification.'
-    );
-    return data.agent;
+    setAgentLeads(data.leads);
+  }, []);
+
+  const logoutAgent = async () => {
+    const token = localStorage.getItem(TOKEN_KEYS.agent);
+    try {
+      if (token) await apiFetch('/api/auth/agent/logout', { method: 'POST', token });
+      if (localStorage.getItem(TOKEN_KEYS.agent) !== token) return;
+      localStorage.removeItem(TOKEN_KEYS.agent);
+      disconnectChatSocket();
+      setActiveAgent(null);
+      setAgentLeads([]);
+      showToast('Signed out from Agent Portal.', 'info');
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
   };
 
   const updateAgentBranding = async (payload) => {
@@ -374,45 +402,34 @@ export function DemoProvider({ children }) {
     });
     setActiveAgent(data.agent);
     await hydrateFromBackend();
-    showToast('Business branding & covered countries updated live!');
+    showToast('Business branding updated.');
     return data.agent;
   };
 
-  const addAgentShowcaseVideo = async (video) => {
+  const saveAgentShowcaseVideo = async (videoId, video) => {
     const token = localStorage.getItem(TOKEN_KEYS.agent);
-    const data = await apiFetch('/api/agent/showcase-video', {
-      method: 'POST',
-      token,
-      body: video,
-    });
+    const url = videoId ? `/api/agent/showcase-video/${encodeURIComponent(videoId)}` : '/api/agent/showcase-video';
+    const data = await apiFetch(url, { method: videoId ? 'PUT' : 'POST', token, body: video });
     setActiveAgent(data.agent);
     await hydrateFromBackend();
-    showToast('Work showcase video published live!');
-    return data.agent;
+    showToast(videoId ? 'Work video updated.' : 'Work video published.');
   };
 
   const deleteAgentShowcaseVideo = async (videoId) => {
     const token = localStorage.getItem(TOKEN_KEYS.agent);
-    const data = await apiFetch(`/api/agent/showcase-video/${videoId}`, {
-      method: 'DELETE',
-      token,
-    });
+    const data = await apiFetch(`/api/agent/showcase-video/${encodeURIComponent(videoId)}`, { method: 'DELETE', token });
     setActiveAgent(data.agent);
     await hydrateFromBackend();
     showToast('Video removed from showcase.', 'info');
   };
 
-  const addAgentPost = async (post) => {
+  const saveAgentPost = async (postId, post) => {
     const token = localStorage.getItem(TOKEN_KEYS.agent);
-    const data = await apiFetch('/api/agent/posts', {
-      method: 'POST',
-      token,
-      body: post,
-    });
+    const url = postId ? `/api/agent/posts/${encodeURIComponent(postId)}` : '/api/agent/posts';
+    const data = await apiFetch(url, { method: postId ? 'PUT' : 'POST', token, body: post });
     setActiveAgent(data.agent);
     await hydrateFromBackend();
-    showToast('Post published live on your public specialist page!');
-    return data.agent;
+    showToast(postId ? 'Post updated.' : 'Post published.');
   };
 
   const deleteAgentPost = async (postId) => {
@@ -426,32 +443,29 @@ export function DemoProvider({ children }) {
     showToast('Post deleted.', 'info');
   };
 
-  const activateAgentSubscription = async () => {
+  const activateAgentSubscription = async (termId) => {
     try {
-      const token = localStorage.getItem(TOKEN_KEYS.agent);
-      const data = await apiFetch('/api/agent/subscribe', {
-        method: 'POST',
-        token,
-      });
-      setActiveAgent(data.agent);
+      const plan = agentPlans.find(({ agentType }) => agentType === activeAgent?.agentType);
+      const term = plan?.terms?.find(({ id }) => id === termId);
+      if (!term) throw new Error('Your membership plan is unavailable.');
+      const result = await checkout('membership', { membershipTerm: term.id, expectedAmount: term.feeInr, expectedDurationHours: term.durationDays * 24 });
+      if (result.demo) {
+        await hydrateFromBackend();
+        showToast('Demo payment completed. Your membership is active.');
+        return;
+      }
       await hydrateFromBackend();
-      showToast(
-        `Monthly subscription active (₹${Number(data.agent.subscriptionFeeInr).toLocaleString('en-IN')}/mo)! You are now live.`
-      );
-      return data.agent;
-    } catch (err) {
-      showToast(err.message, 'error');
-      throw err;
+      showToast('Your membership payment was confirmed.');
+    } catch (error) {
+      showToast(error.message, 'error');
     }
   };
 
-  // ================= LEADS & WHATSAPP =================
-  const initiateWhatsAppConnection = async ({
-    customer,
+  // ================= LEADS & CHAT =================
+  const openChat = async ({
     agent,
     country,
     packageInfo,
-    initiator = 'customer',
     isFreeHomeConnect = false,
   }) => {
     const pkgTitle =
@@ -459,78 +473,58 @@ export function DemoProvider({ children }) {
       (isFreeHomeConnect
         ? `${agent.agentType.replace('_', ' ').toUpperCase()} Free Inquiry`
         : 'Visa Consultation');
-    const pkgPrice = isFreeHomeConnect ? 0 : packageInfo?.price || country?.startingPrice || 0;
     const countryName = country?.name || agent.brandTagline || 'Global';
-    const message =
-      initiator === 'customer'
-        ? `Hello ${agent.name} (${agent.agency}), I saw your verified profile on VISAIGO and want guidance for ${countryName} — ${pkgTitle}.`
-        : `Hello ${customer?.name || 'Traveler'}, this is ${agent.name} from ${agent.agency}. Let's discuss your request for ${countryName}.`;
+    const message = `Hello ${agent.name} (${agent.agency}), I saw your verified profile on VISAIGO and want guidance for ${countryName} — ${pkgTitle}.`;
 
-    if (initiator === 'customer') {
-      try {
-        await apiFetch('/api/leads', {
-          method: 'POST',
-          body: {
-            customerId: customer?.id || 'home-visitor',
-            customerName: customer?.name || 'Home Page Visitor',
-            customerEmail: customer?.email || 'guest@visaigo.in',
-            customerPhone: customer?.phone || 'Direct WhatsApp',
-            passportNumber: customer?.passportNumber || '',
-            passportVerified: customer?.verificationStatus === 'verified',
-            countryId: country?.id || '',
-            countryName,
-            agentId: agent.id,
-            agentName: agent.name,
-            agentType: agent.agentType || 'visa',
-            packageTitle: pkgTitle,
-            packagePrice: pkgPrice,
-            passFeePaid: isFreeHomeConnect ? 0 : CUSTOMER_COUNTRY_PASS_INR,
-            messagePreview: message,
-          },
-        });
-        hydrateFromBackend();
-      } catch {
-        // non-blocking lead record
-      }
+    if (!activeCustomer) {
+      showToast('Sign in to open an in-app chat.', 'info');
+      navigate('/customer');
+      return null;
     }
-
-    setWhatsappModal({
-      agent,
-      customer,
-      country: country || { name: countryName },
-      packageTitle: pkgTitle,
-      message,
-      initiator,
-    });
+    try {
+      const data = await apiFetch('/api/chat/threads', {
+        method: 'POST',
+        token: localStorage.getItem(TOKEN_KEYS.customer),
+        body: {
+          countryId: country?.id || '',
+          agentId: agent.id,
+          packageTitle: pkgTitle,
+          messagePreview: message,
+        },
+      });
+      hydrateFromBackend();
+      const threadId = data.thread?.id;
+      navigate(threadId ? `/customer?tab=chats&thread=${encodeURIComponent(threadId)}` : '/customer?tab=chats');
+      showToast(data.created ? 'Chat started with your specialist.' : 'Opening your existing chat.');
+      return data.thread || null;
+    } catch (error) {
+      showToast(error.message, 'error');
+      return null;
+    }
   };
 
-  const updateLeadStatus = async (leadId, status) => {
-    await apiFetch(`/api/leads/${leadId}/status`, {
-      method: 'PATCH',
-      body: { status },
-    });
-    setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status } : l)));
+  const updateLeadStatus = async (leadId, status, role = 'agent') => {
+    if (role === 'admin') {
+      await adminFetch(`/api/admin/leads/${leadId}/status`, { method: 'PATCH', body: { status } });
+    } else {
+      await apiFetch(`/api/leads/${leadId}/status`, {
+        method: 'PATCH',
+        token: localStorage.getItem(TOKEN_KEYS.agent),
+        body: { status },
+      });
+    }
+    if (role === 'admin') {
+      await refreshAdminOverview();
+    } else {
+      setAgentLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status } : l)));
+    }
     showToast(`Lead marked as "${status}".`);
   };
 
   // ================= ADMIN FLOWS =================
-  const refreshAdminOverview = useCallback(async () => {
-    const token = localStorage.getItem(TOKEN_KEYS.admin);
-    if (!token) return;
-    const adm = await apiFetch('/api/admin/overview', { token });
-    setAgents(adm.agents || []);
-    setCustomers(adm.customers || []);
-    setLeads(adm.leads || []);
-    setLogs(adm.logs || []);
-    if (adm.agentPlans?.length) setAgentPlans(adm.agentPlans);
-    if (adm.siteSettings) setSiteSettings(adm.siteSettings);
-  }, []);
-
   const adminUpdateSiteSettings = async (payload) => {
-    const token = localStorage.getItem(TOKEN_KEYS.admin);
-    const data = await apiFetch('/api/admin/settings', {
+    const data = await adminFetch('/api/admin/settings', {
       method: 'PUT',
-      token,
       body: payload,
     });
     if (data.siteSettings) setSiteSettings(data.siteSettings);
@@ -539,30 +533,13 @@ export function DemoProvider({ children }) {
     return data.siteSettings;
   };
 
-  const listAdminFtpFiles = async (folder = 'uploads') => {
-    const token = localStorage.getItem(TOKEN_KEYS.admin);
-    return apiFetch(`/api/admin/ftp-files?folder=${encodeURIComponent(folder)}`, { token });
-  };
-
-  const deleteAdminFtpFile = async (url) => {
-    const token = localStorage.getItem(TOKEN_KEYS.admin);
-    const res = await apiFetch('/api/admin/ftp-files', {
-      method: 'DELETE',
-      token,
-      body: { url },
-    });
-    showToast('File deleted from Hostinger FTP!', 'info');
-    return res;
-  };
-
   const loginAdminWithCredentials = async (email, password) => {
     try {
       const data = await apiFetch('/api/auth/admin/login', {
         method: 'POST',
         body: { email, password },
       });
-      localStorage.setItem(TOKEN_KEYS.admin, data.token);
-      setActiveAdmin(data.admin);
+      adminSessionVersion.current += 1;
       await refreshAdminOverview();
       showToast('Signed in to VISAIGO Admin Console.');
       return data.admin;
@@ -572,72 +549,141 @@ export function DemoProvider({ children }) {
     }
   };
 
-  const logoutAdmin = () => {
-    localStorage.removeItem(TOKEN_KEYS.admin);
-    setActiveAdmin(null);
-    hydrateFromBackend();
-    showToast('Signed out from Admin Console.', 'info');
+  const logoutAdmin = async () => {
+    try {
+      await apiFetch('/api/auth/admin/logout', { method: 'POST' });
+      disconnectChatSocket();
+      adminSessionVersion.current += 1;
+      setAdminOverview(null);
+      showToast('Signed out from Admin Console.', 'info');
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
   };
 
-  const adminSetAgentVerification = async (agentId, status) => {
-    const token = localStorage.getItem(TOKEN_KEYS.admin);
-    const decision = status === 'verified' ? 'approve' : 'reject';
-    await apiFetch('/api/admin/verify-agent', {
-      method: 'POST',
-      token,
-      body: { agentId, decision },
-    });
-    await refreshAdminOverview();
-    await hydrateFromBackend();
-    showToast(`Agent KYC ${status}.`);
+  const adminManageAgent = async (method, id, body) => {
+    await adminFetch(id ? `/api/admin/agents/${encodeURIComponent(id)}` : '/api/admin/agents', { method, body });
+    await Promise.all([refreshAdminOverview(), hydrateFromBackend()]);
   };
 
   const adminSetCustomerVerification = async (customerId, status) => {
-    const token = localStorage.getItem(TOKEN_KEYS.admin);
     const decision = status === 'verified' ? 'approve' : 'reject';
-    await apiFetch('/api/admin/verify-customer', {
+    await adminFetch('/api/admin/verify-customer', {
       method: 'POST',
-      token,
       body: { customerId, decision },
     });
     await refreshAdminOverview();
     showToast(`Customer KYC ${status}.`);
   };
 
-  const adminUpdateAgentPlan = async (agentType, payload) => {
-    const token = localStorage.getItem(TOKEN_KEYS.admin);
-    const data = await apiFetch(`/api/admin/plans/${agentType}`, {
-      method: 'PUT',
-      token,
-      body: payload,
-    });
-    setAgentPlans((prev) => prev.map((p) => (p.agentType === agentType ? data.plan : p)));
+  const adminManageCustomer = async (method, id, body) => {
+    const path = id
+      ? `/api/admin/customers/${encodeURIComponent(id)}`
+      : '/api/admin/customers';
+    await adminFetch(path, { method, body });
     await refreshAdminOverview();
-    showToast(`${data.plan.displayName} monthly plan updated to ₹${data.plan.monthlyFeeInr.toLocaleString('en-IN')}/mo!`);
   };
+
+  const saveBilling = async (body) => {
+    const settings = await adminFetch('/api/admin/billing', { method: 'PUT', body });
+    setBilling({
+      passFeeInr: settings.passFeeInr,
+      passDays:
+        settings.passDays
+        ?? Math.max(1, Math.round(Number(settings.passHours || 24) / 24)),
+    });
+    await refreshAdminOverview();
+    return settings;
+  };
+
+  const readAgentRequests = useCallback((status, page) =>
+    adminFetch(`/api/admin/agent-requests?status=${encodeURIComponent(status)}&page=${page}`), [adminFetch]);
+
+  const reviewAgentRequest = async (id, body) => {
+    const result = await adminFetch(`/api/admin/agent-requests/${encodeURIComponent(id)}/review`, { method: 'POST', body });
+    refreshAdminOverview().catch((error) => showToast(error.message, 'error'));
+    return result;
+  };
+
+  const saveAgentPlan = async (type, term, body) => {
+    await adminFetch(`/api/admin/agent-plans/${encodeURIComponent(type)}/${encodeURIComponent(term)}`, { method: 'PUT', body });
+    await Promise.all([refreshAdminOverview(), hydrateFromBackend()]);
+  };
+  const readGoogleSettings = useCallback(() => adminFetch('/api/admin/google-login'), [adminFetch]);
+  const saveGoogleSettings = (body) => adminFetch('/api/admin/google-login', { method: 'PUT', body });
+  const readAiSettings = useCallback(() => adminFetch('/api/admin/ai-assistant'), [adminFetch]);
+  const saveAiSettings = (body) => adminFetch('/api/admin/ai-assistant', { method: 'PUT', body });
+  const readVisaVerifySettings = useCallback(() => adminFetch('/api/admin/visa-verify'), [adminFetch]);
+  const saveVisaVerifySettings = (body) => adminFetch('/api/admin/visa-verify', { method: 'PUT', body });
+
+  const completeGoogleSignIn = useCallback(async () => {
+    const { token } = await apiFetch('/api/auth/customer/google/exchange', {
+      method: 'POST',
+      token: localStorage.getItem(TOKEN_KEYS.customer),
+    });
+    localStorage.setItem(TOKEN_KEYS.customer, token);
+    await hydrateFromBackend();
+  }, [hydrateFromBackend]);
+
+  const readGoogleConnection = useCallback(() =>
+    apiFetch('/api/auth/customer/google/linked', { token: localStorage.getItem(TOKEN_KEYS.customer) }), []);
+  const linkGoogleAccount = async () => {
+    const { url } = await apiFetch('/api/auth/customer/google/link', {
+      method: 'POST', token: localStorage.getItem(TOKEN_KEYS.customer),
+    });
+    window.location.assign(url);
+  };
+
+  const updateCustomerPhone = async (phone) => {
+    const data = await apiFetch('/api/customer/phone', {
+      method: 'PUT', token: localStorage.getItem(TOKEN_KEYS.customer), body: { phone },
+    });
+    setActiveCustomer(data.customer);
+  };
+
+  const readPaymentSettings = useCallback(() => adminFetch('/api/admin/payment-settings'), [adminFetch]);
+  const savePaymentSettings = (body) => adminFetch('/api/admin/payment-settings', { method: 'PUT', body });
+  const readAgentSubscription = (id) => adminFetch(`/api/admin/agents/${encodeURIComponent(id)}/subscription`);
 
   return (
     <DemoContext.Provider
       value={{
         loading,
+        billing,
+        checkout,
+        saveBilling,
+        saveAgentPlan,
+        readPaymentSettings,
+        readGoogleSettings,
+        saveGoogleSettings,
+        readAiSettings,
+        saveAiSettings,
+        readVisaVerifySettings,
+        saveVisaVerifySettings,
+        completeGoogleSignIn,
+        readGoogleConnection,
+        linkGoogleAccount,
+        updateCustomerPhone,
+        savePaymentSettings,
+        readAgentSubscription,
+        readAgentRequests,
+        reviewAgentRequest,
         countries,
         agentPlans,
         agents,
-        customers,
-        leads,
-        logs,
+        customerLeads,
+        agentLeads,
         siteSettings,
         activeCustomer,
         activeAgent,
         activeAdmin,
+        adminOverview,
+        adminLoading,
         isAdminLoggedIn: Boolean(activeAdmin),
-        toast,
-        setToast,
+        toasts,
+        dismissToast,
         showToast,
-        whatsappModal,
-        setWhatsappModal,
         uploadFileToServer,
-        deleteFileFromFtp,
         hydrateFromBackend,
         // Customer
         registerCustomerAccount,
@@ -646,33 +692,31 @@ export function DemoProvider({ children }) {
         submitCustomerPassport,
         selectCustomerCountry,
         purchaseCustomerCountryPass,
-        expireCustomerCountryPassDemo,
         toggleSavedDestination,
         getCountryPassStatus,
+        visaVerificationRequest,
         // Agent
-        registerAgentAccount,
         loginAgentWithCredentials,
         logoutAgent,
-        submitAgentKyc,
+        refreshAgentActivity,
         updateAgentBranding,
-        addAgentShowcaseVideo,
+        saveAgentShowcaseVideo,
         deleteAgentShowcaseVideo,
-        addAgentPost,
+        saveAgentPost,
         deleteAgentPost,
         activateAgentSubscription,
-        // Leads & WhatsApp
-        initiateWhatsAppConnection,
+        // Leads & Chat
+        openChat,
         updateLeadStatus,
         // Admin
         loginAdminWithCredentials,
         logoutAdmin,
         refreshAdminOverview,
-        adminSetAgentVerification,
+        adminFetch,
+        adminManageAgent,
+        adminManageCustomer,
         adminSetCustomerVerification,
-        adminUpdateAgentPlan,
         adminUpdateSiteSettings,
-        listAdminFtpFiles,
-        deleteAdminFtpFile,
       }}
     >
       {children}

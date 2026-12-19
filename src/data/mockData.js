@@ -10,7 +10,7 @@ export const COUNTRIES = [
     approvalRate: '94%',
     avgProcessing: '4–12 weeks',
     startingPrice: 219,
-    visaCategories: ['Tourist', 'Student', 'Work', 'Residency'],
+    visaCategories: ['Tourist', 'Business', 'Transit', 'Student', 'Work', 'Residency'],
     summary:
       'Explore study permits, Express Entry pathways, employer-sponsored work visas, and visitor authorization with an ICCRC-verified specialist.',
     generalRequirements: [
@@ -34,7 +34,39 @@ export const COUNTRIES = [
           'Written submission checklist & portal walkthrough',
         ],
         eligibility:
-          'For travelers planning tourism, business visits, or family reunions in Canada.',
+          'For travelers planning tourism or family reunions in Canada.',
+      },
+      {
+        id: 'ca-business',
+        category: 'Business',
+        title: 'Business Visitor Consultation',
+        price: 249,
+        timeline: '2–6 weeks',
+        description:
+          'Prepare invitation-backed business visits with employer letters, meeting schedules, and funding that match the stated commercial purpose.',
+        features: [
+          'Invitation / NOC letter review',
+          'Meeting itinerary & funding alignment',
+          'Portal checklist for business visitors',
+        ],
+        eligibility:
+          'For founders and employees attending meetings, conferences, or short commercial visits in Canada.',
+      },
+      {
+        id: 'ca-transit',
+        category: 'Transit',
+        title: 'Transit & Connection Clearance',
+        price: 129,
+        timeline: '3–10 days',
+        description:
+          'Confirm whether you need a transit visa for a Canadian layover and assemble onward tickets plus final-destination proof.',
+        features: [
+          'Layover / airside rule check',
+          'Onward ticket & visa pairing review',
+          'Airline document checklist',
+        ],
+        eligibility:
+          'For passengers connecting through Canada en route to another destination.',
       },
       {
         id: 'ca-study',
@@ -97,7 +129,7 @@ export const COUNTRIES = [
     approvalRate: '95%',
     avgProcessing: '3–8 weeks',
     startingPrice: 239,
-    visaCategories: ['Tourist', 'Student', 'Work', 'Family'],
+    visaCategories: ['Tourist', 'Transit', 'Business', 'Student', 'Work', 'Family'],
     summary:
       'Navigate UK Standard Visitor, Student Route (CAS), Skilled Worker sponsorships, and Graduate Route extensions with OISC-aligned guidance.',
     generalRequirements: [
@@ -165,7 +197,7 @@ export const COUNTRIES = [
     approvalRate: '93%',
     avgProcessing: '4–10 weeks',
     startingPrice: 249,
-    visaCategories: ['Tourist', 'Student', 'Work', 'Residency'],
+    visaCategories: ['Tourist', 'Transit', 'Business', 'Student', 'Work', 'Residency'],
     summary:
       'Get MARA-standard guidance on Subclass 500 Student Visas, Subclass 482 TSS Work Visas, and Subclass 189/190 Skilled Migration.',
     generalRequirements: [
@@ -233,7 +265,7 @@ export const COUNTRIES = [
     approvalRate: '91%',
     avgProcessing: '3–12 weeks',
     startingPrice: 259,
-    visaCategories: ['Tourist', 'Student', 'Work'],
+    visaCategories: ['Tourist', 'Transit', 'Business', 'Student', 'Work'],
     summary:
       'Master DS-160 accuracy and US Embassy consular interview preparation for B1/B2, F-1 Student, and H-1B / L-1 work categories.',
     generalRequirements: [
@@ -301,7 +333,7 @@ export const COUNTRIES = [
     approvalRate: '95%',
     avgProcessing: '4–10 weeks',
     startingPrice: 229,
-    visaCategories: ['Tourist', 'Student', 'Work', 'Residency'],
+    visaCategories: ['Tourist', 'Transit', 'Business', 'Student', 'Work', 'Residency'],
     summary:
       'Navigate the new German Opportunity Card (Chancenkarte), EU Blue Card, Blocked Account setup, and Schengen visas.',
     generalRequirements: [
@@ -354,7 +386,7 @@ export const COUNTRIES = [
     approvalRate: '94%',
     avgProcessing: '2–6 weeks',
     startingPrice: 199,
-    visaCategories: ['Tourist', 'Student', 'Work'],
+    visaCategories: ['Tourist', 'Transit', 'Business', 'Student', 'Work'],
     summary:
       'Fast-track your Schengen Tourist Visa, Campus France Long-Stay Student Visa, or Passeport Talent for entrepreneurs and specialists.',
     generalRequirements: [
@@ -406,7 +438,7 @@ export const COUNTRIES = [
     approvalRate: '98%',
     avgProcessing: '5–14 days',
     startingPrice: 189,
-    visaCategories: ['Tourist', 'Work', 'Residency'],
+    visaCategories: ['Tourist', 'Transit', 'Business', 'Work', 'Residency'],
     summary:
       'Unlock 10-Year UAE Golden Visas, 1-Year Virtual Working Program visas, Freelance Permits, and multi-entry tourist passes.',
     generalRequirements: [
@@ -458,7 +490,7 @@ export const COUNTRIES = [
     approvalRate: '96%',
     avgProcessing: '2–6 weeks',
     startingPrice: 209,
-    visaCategories: ['Tourist', 'Student', 'Work'],
+    visaCategories: ['Tourist', 'Transit', 'Business', 'Student', 'Work'],
     summary:
       'Seamless eVisa/Sticker Tourist filing, Certificate of Eligibility (CoE) work sponsorship, and Japan’s new 6-month Digital Nomad Visa.',
     generalRequirements: [
@@ -510,7 +542,7 @@ export const COUNTRIES = [
     approvalRate: '95%',
     avgProcessing: '2–5 weeks',
     startingPrice: 215,
-    visaCategories: ['Tourist', 'Student', 'Work'],
+    visaCategories: ['Tourist', 'Transit', 'Business', 'Student', 'Work'],
     summary:
       'Expert support for MOM COMPASS Employment Pass points, S Pass, Student’s Pass (SOLAR), and tourist entry visas.',
     generalRequirements: [
@@ -547,7 +579,7 @@ export const COUNTRIES = [
     approvalRate: '94%',
     avgProcessing: '4–9 weeks',
     startingPrice: 235,
-    visaCategories: ['Tourist', 'Student', 'Work', 'Residency'],
+    visaCategories: ['Tourist', 'Transit', 'Business', 'Student', 'Work', 'Residency'],
     summary:
       'Guidance for INZ Accredited Employer Work Visas (AEWV), Green List Straight-to-Residence, and Fee-Paying Student Visas.',
     generalRequirements: [
@@ -584,7 +616,7 @@ export const COUNTRIES = [
     approvalRate: '93%',
     avgProcessing: '3–8 weeks',
     startingPrice: 245,
-    visaCategories: ['Tourist', 'Student', 'Work'],
+    visaCategories: ['Tourist', 'Transit', 'Business', 'Student', 'Work'],
     summary:
       'Navigate Swiss Cantonal quota work permits (B/L), hospitality & ETH study visas, and Schengen travel passes.',
     generalRequirements: [
@@ -621,7 +653,7 @@ export const COUNTRIES = [
     approvalRate: '95%',
     avgProcessing: '4–8 weeks',
     startingPrice: 225,
-    visaCategories: ['Tourist', 'Student', 'Work'],
+    visaCategories: ['Tourist', 'Transit', 'Business', 'Student', 'Work'],
     summary:
       'Specialist guidance for Ireland Critical Skills Employment Permits, Stamp 1G Graduate routes, and Irish Study Visas.',
     generalRequirements: [
@@ -784,7 +816,7 @@ export const SUBSCRIPTION_PLANS = [
     description: 'Mandatory ₹5,000/month membership required to become an active listed VISAIGO Agent and receive country-matched client leads.',
     features: [
       'Listed on your selected destination country pages',
-      'Direct verified client WhatsApp lead handoffs',
+      'Direct verified client in-app chat handoffs',
       'Passport-checked customer profile & lead CRM data',
       'Verified Consultant badge across VISAIGO',
     ],
@@ -897,7 +929,7 @@ export const INITIAL_LEADS = [
     passFeePaid: 499,
     agentId: 'agent-sarah',
     agentName: 'Sarah Thompson',
-    status: 'Connected via WhatsApp',
+    status: 'Connected via chat',
     createdAt: '2 hours ago',
     messagePreview: 'Hi Sarah, I have verified my passport and unlocked the 24h Canada Pass (₹499) on VISAIGO for Study Permit & SDS Filing.',
   },
@@ -948,7 +980,7 @@ export const INITIAL_TRANSACTIONS = [
     partyName: 'Maya Rao',
     partyEmail: 'maya.rao@visaigo.in',
     partyPhone: '+91 98201 44510',
-    item: '24-Hour Country Unlock Pass (Canada)',
+    item: '1-Day Country Unlock Pass (Canada)',
     countryName: 'Canada',
     amountInr: 499,
     status: 'Paid',
@@ -1013,7 +1045,7 @@ export const INITIAL_LOGS = [
   {
     id: 'log-1',
     type: 'whatsapp',
-    title: 'WhatsApp Consultation Connected',
+    title: 'In-app Consultation Connected',
     detail: 'Maya Rao connected with Sarah Thompson for Canada (Study Permit & SDS Filing)',
     time: '2 hours ago',
   },

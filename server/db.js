@@ -1,14 +1,17 @@
-import 'dotenv/config';
 import mysql from 'mysql2/promise';
+import { env } from './env.js';
+
+export const AGENT_TYPES = ['visa', 'student_loan', 'passport', 'flight_ticket', 'visa_verifier', 'legal_advisor'];
+const agentTypesSql = AGENT_TYPES.map((type) => `'${type}'`).join(',');
 
 export const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT || 3306),
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
+  host: env.db.host,
+  port: env.db.port,
+  user: env.db.user,
+  password: env.db.password,
+  database: env.db.database,
   waitForConnections: true,
-  connectionLimit: 10,
+  connectionLimit: env.db.connectionLimit,
   queueLimit: 0,
   charset: 'utf8mb4',
 });
@@ -16,6 +19,16 @@ export const pool = mysql.createPool({
 export async function initDatabaseSchema() {
   const conn = await pool.getConnection();
   try {
+    await conn.query(`
+      CREATE TABLE IF NOT EXISTS auth_sessions (
+        token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+        role ENUM('admin', 'agent', 'customer') NOT NULL,
+        account_id VARCHAR(64) NOT NULL,
+        expires_at_ms BIGINT UNSIGNED NOT NULL,
+        INDEX idx_auth_sessions_expiry (expires_at_ms)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
     await conn.query(`
       CREATE TABLE IF NOT EXISTS countries (
         id VARCHAR(80) PRIMARY KEY,
@@ -40,11 +53,11 @@ export async function initDatabaseSchema() {
 
     await conn.query(`
       CREATE TABLE IF NOT EXISTS agent_plans (
-        agent_type ENUM('visa','student_loan','passport','flight_ticket') PRIMARY KEY,
+        agent_type ENUM(${agentTypesSql}) PRIMARY KEY,
         display_name VARCHAR(100) NOT NULL,
         plan_title VARCHAR(120) NOT NULL,
         monthly_fee_inr INT NOT NULL,
-        customer_access_type ENUM('paid_24h','free_home') NOT NULL,
+        customer_access_type ENUM('paid_24h','free_home','paid_application') NOT NULL,
         customer_pass_fee_inr INT NOT NULL DEFAULT 0,
         description VARCHAR(255) NOT NULL,
         features JSON NOT NULL,
@@ -90,7 +103,7 @@ export async function initDatabaseSchema() {
     await conn.query(`
       CREATE TABLE IF NOT EXISTS agents (
         id VARCHAR(64) PRIMARY KEY,
-        agent_type ENUM('visa','student_loan','passport','flight_ticket') NOT NULL DEFAULT 'visa',
+        agent_type ENUM(${agentTypesSql}) NOT NULL DEFAULT 'visa',
         name VARCHAR(120) NOT NULL,
         email VARCHAR(160) NOT NULL UNIQUE,
         password_hash VARCHAR(255) NOT NULL,
@@ -156,7 +169,7 @@ export async function initDatabaseSchema() {
         country_name VARCHAR(120) DEFAULT '',
         agent_id VARCHAR(64) NOT NULL,
         agent_name VARCHAR(120) NOT NULL,
-        agent_type ENUM('visa','student_loan','passport','flight_ticket') NOT NULL DEFAULT 'visa',
+        agent_type ENUM(${agentTypesSql}) NOT NULL DEFAULT 'visa',
         package_title VARCHAR(180) NOT NULL,
         package_price INT NOT NULL DEFAULT 0,
         pass_fee_paid INT NOT NULL DEFAULT 0,
@@ -194,6 +207,38 @@ export async function initDatabaseSchema() {
         social_x VARCHAR(255) DEFAULT '',
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    const [typeColumns] = await conn.query(`
+      SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('agent_plans', 'agents', 'leads')
+        AND COLUMN_NAME IN ('agent_type', 'customer_access_type')
+    `);
+    for (const { TABLE_NAME, COLUMN_NAME, COLUMN_TYPE } of typeColumns) {
+      if (COLUMN_NAME === 'agent_type' && !COLUMN_TYPE.includes("'legal_advisor'")) {
+        const fallback = TABLE_NAME === 'agent_plans' ? '' : " DEFAULT 'visa'";
+        await conn.query(`ALTER TABLE \`${TABLE_NAME}\` MODIFY agent_type ENUM(${agentTypesSql}) NOT NULL${fallback}`);
+      }
+      if (COLUMN_NAME === 'customer_access_type' && !COLUMN_TYPE.includes("'paid_application'")) {
+        await conn.query("ALTER TABLE agent_plans MODIFY customer_access_type ENUM('paid_24h','free_home','paid_application') NOT NULL");
+      }
+    }
+
+    await conn.query(`
+      CREATE TABLE IF NOT EXISTS visa_verification_applications (
+        id CHAR(36) PRIMARY KEY,
+        customer_id VARCHAR(64) NOT NULL,
+        agent_id VARCHAR(64) NOT NULL,
+        country_id VARCHAR(80) NOT NULL,
+        details TEXT NOT NULL,
+        document MEDIUMBLOB NULL,
+        amount_paid INT UNSIGNED NOT NULL,
+        reply TEXT NULL,
+        reviewed_at TIMESTAMP NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX (customer_id, created_at),
+        INDEX (agent_id, created_at)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
 
     try {

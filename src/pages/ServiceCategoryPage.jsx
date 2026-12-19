@@ -2,34 +2,55 @@ import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  BadgeCheck,
   Briefcase,
   Building2,
   CheckCircle2,
   FileText,
   Globe2,
   Landmark,
-  MapPin,
-  MessageCircle,
   Plane,
+  Scale,
   Search,
   ShieldCheck,
   Sparkles,
-  Star,
-  Users,
-  Video,
 } from 'lucide-react';
 import { useDemo } from '../context/DemoContext';
-import CountryFlag from '../components/CountryFlag';
+import AgentCard from '../components/AgentCard';
 
 const CATEGORY_CONFIG = {
+  visa_verifier: {
+    type: 'visa_verifier',
+    eyebrow: 'VISA APPLICATION REVIEW',
+    title: 'Visa Verifiers',
+    subtitle: 'Browse verifiers free, then pay per application for document review. Check replies in your customer dashboard.',
+    bannerImage: '/images/visa-audit.jpg',
+    fallbackImage: '/images/visa-docs.jpg',
+    icon: FileText,
+    accentBadge: 'bg-blue-500/20 text-blue-100 border-blue-400/30',
+    pillBg: 'bg-blue-50 text-blue-700 ring-blue-200',
+    quickFilters: ['All', 'Student', 'Work', 'Visitor', 'Business', 'Transit'],
+    highlights: ['Application document review', 'Per-application fee', 'Reports in your dashboard'],
+  },
+  legal_advisor: {
+    type: 'legal_advisor',
+    eyebrow: 'IMMIGRATION LEGAL GUIDANCE • FREE FOR CUSTOMERS',
+    title: 'Immigration Legal Advisors',
+    subtitle: 'Browse legal advisors for refusals, appeals, work permits and residency. Profiles and in-app chat are free for customers.',
+    bannerImage: '/images/visa-consult.jpg',
+    fallbackImage: '/images/visa-embassy.jpg',
+    icon: Scale,
+    accentBadge: 'bg-blue-500/20 text-blue-100 border-blue-400/30',
+    pillBg: 'bg-blue-50 text-blue-700 ring-blue-200',
+    quickFilters: ['All', 'Appeal', 'Refusal', 'Residency', 'Work'],
+    highlights: ['Immigration case guidance', 'Advisor mini-websites', 'Free customer access'],
+  },
   student_loan: {
     type: 'student_loan',
     slug: '/student-loan-agents',
-    eyebrow: 'OVERSEAS EDUCATION FINANCING • 100% FREE CUSTOMER ACCESS',
+    eyebrow: 'OVERSEAS EDUCATION FINANCING • FREE FOR CUSTOMERS',
     title: 'Verified Student Loan Specialists',
     subtitle:
-      'Compare collateral & non-collateral education loans up to ₹1.5 Cr from top public banks, private banks, and global NBFCs. Review sanction posts, real ROI guides, and connect free with KYC-verified loan advisors.',
+      'Compare collateral and non-collateral education loans. Browse specialists and open profiles free — no country pass needed.',
     bannerImage: '/images/banner-student-loan.jpg',
     fallbackImage: '/images/visa-consult.jpg',
     icon: Landmark,
@@ -37,18 +58,18 @@ const CATEGORY_CONFIG = {
     pillBg: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
     quickFilters: ['All', 'Non-Collateral', 'GIC', 'UK CAS', 'Public Bank', 'Forex'],
     highlights: [
-      '48–72 Hr Embassy-Compliant Sanction Letters',
-      'Zero Platform Commission • Direct WhatsApp',
-      'Collateral, Non-Collateral & Co-Applicant Structuring',
+      'Funding and paperwork guidance',
+      'Free profiles and in-app chat',
+      'Collateral and non-collateral options',
     ],
   },
   passport: {
     type: 'passport',
     slug: '/passport-agents',
-    eyebrow: 'PASSPORT DESK, TATKAL & PCC • 100% FREE CUSTOMER ACCESS',
+    eyebrow: 'PASSPORT DESK, TATKAL & PCC • FREE FOR CUSTOMERS',
     title: 'Verified Passport & Documentation Agents',
     subtitle:
-      'Fast-track fresh passport applications, same-week Tatkal PSK slots, lost/damaged re-issues, MEA Apostille, name/DOB corrections, and Police Clearance Certificates (PCC) with pre-audited annexures.',
+      'Fresh passport, Tatkal, renewals, Apostille and PCC specialists. Browse and chat free — no country pass needed.',
     bannerImage: '/images/banner-passport.jpg',
     fallbackImage: '/images/visa-passport.jpg',
     icon: ShieldCheck,
@@ -56,18 +77,18 @@ const CATEGORY_CONFIG = {
     pillBg: 'bg-orange-50 text-[#FE9203] ring-orange-200',
     quickFilters: ['All', 'Tatkal', 'Renewal', 'PCC', 'Apostille', 'Correction'],
     highlights: [
-      'Pre-Screened Annexures to Prevent PSK Objections',
-      'Tatkal, Normal, Renewal, Minor & Lost Passport Desk',
-      'MEA Apostille & Embassy Police Clearance Support',
+      'Applications, renewals and Tatkal',
+      'Free profiles for customers',
+      'In-app chat with verified agents',
     ],
   },
   flight_ticket: {
     type: 'flight_ticket',
     slug: '/flight-ticket-agents',
-    eyebrow: 'STUDENT FARES & EMBASSY ITINERARIES • 100% FREE CUSTOMER ACCESS',
+    eyebrow: 'STUDENT FARES & INTERNATIONAL ROUTES • FREE FOR CUSTOMERS',
     title: 'Verified International Flight Ticket Agents',
     subtitle:
-      'Book IATA consolidated student fares with 46kg+ extra baggage allowances, flexible date changes, group departure blocks, and 100% verifiable GDS flight itineraries accepted by embassies & VFS centers.',
+      'Student fares, baggage-heavy itineraries and booking support. Browse specialists free — no country pass needed.',
     bannerImage: '/images/banner-flight-tickets.jpg',
     fallbackImage: '/images/visa-airport.jpg',
     icon: Plane,
@@ -75,16 +96,16 @@ const CATEGORY_CONFIG = {
     pillBg: 'bg-purple-50 text-purple-700 ring-purple-200',
     quickFilters: ['All', 'Student', 'Baggage', 'PNR', 'Group', 'Rescheduling'],
     highlights: [
-      'Extra-Baggage Student Consolidated Airline Fares',
-      'Live Airline-Verifiable Hold PNR for Visa Filing',
-      'Transparent Fare Breakdown & 24/7 Rescheduling Desk',
+      'Student and international routes',
+      'Free profiles for customers',
+      'In-app chat with verified agents',
     ],
   },
 };
 
 export default function ServiceCategoryPage({ category = 'student_loan' }) {
   const navigate = useNavigate();
-  const { agents, countries, activeCustomer, initiateWhatsAppConnection } = useDemo();
+  const { agents, countries } = useDemo();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTag, setActiveTag] = useState('All');
@@ -92,13 +113,17 @@ export default function ServiceCategoryPage({ category = 'student_loan' }) {
   const cfg = CATEGORY_CONFIG[category] || CATEGORY_CONFIG.student_loan;
   const IconComp = cfg.icon;
 
+  function openAgent(ag) {
+    navigate(`/specialists/${ag.id}`);
+  }
+
   const categoryAgents = useMemo(
     () =>
       agents.filter(
         (a) =>
           a.agentType === cfg.type &&
-          a.verificationStatus === 'verified' &&
-          a.subscriptionStatus === 'active'
+
+          (a.agentType === 'visa_verifier' || a.subscriptionStatus === 'active')
       ),
     [agents, cfg.type]
   );
@@ -130,20 +155,11 @@ export default function ServiceCategoryPage({ category = 'student_loan' }) {
     [categoryAgents]
   );
 
-  const totalPosts = useMemo(
-    () =>
-      categoryAgents.reduce(
-        (acc, a) => acc + (a.posts || []).length + (a.workShowcaseVideos || []).length,
-        0
-      ),
-    [categoryAgents]
-  );
-
-  const countryMap = useMemo(() => {
-    const map = {};
-    for (const c of countries) map[c.id] = c;
-    return map;
-  }, [countries]);
+  const avgRating = useMemo(() => {
+    if (!categoryAgents.length) return '—';
+    const sum = categoryAgents.reduce((acc, a) => acc + Number(a.rating || 0), 0);
+    return (sum / categoryAgents.length).toFixed(2);
+  }, [categoryAgents]);
 
   return (
     <div className="min-h-screen bg-[#f6f8fc] pb-24">
@@ -161,13 +177,15 @@ export default function ServiceCategoryPage({ category = 'student_loan' }) {
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#041438]/95 via-[#072663]/85 to-[#0847BA]/60" />
 
-        <div className="relative mx-auto w-full max-w-[1440px] px-[15px] py-12 sm:py-16 md:px-[30px] lg:py-20">
+        <div className="relative mx-auto w-full max-w-[1440px] px-[15px] pt-24 pb-12 sm:pt-28 sm:pb-16 md:px-[30px] lg:pb-20">
           {/* Quick Category Switcher Pills */}
           <div className="mb-6 flex flex-wrap items-center gap-2">
             {[
               { path: '/student-loan-agents', label: 'Student Loan Agents', key: 'student_loan', icon: Landmark },
               { path: '/passport-agents', label: 'Passport Agents', key: 'passport', icon: ShieldCheck },
               { path: '/flight-ticket-agents', label: 'Flight Ticket Agents', key: 'flight_ticket', icon: Plane },
+              { path: '/visa-verifiers', label: 'Visa Verifiers', key: 'visa_verifier', icon: FileText },
+              { path: '/legal-advisors', label: 'Legal Advisors', key: 'legal_advisor', icon: Scale },
             ].map((item) => {
               const TabIcon = item.icon;
               const isCurrent = item.key === cfg.type;
@@ -242,10 +260,10 @@ export default function ServiceCategoryPage({ category = 'student_loan' }) {
               </div>
               <div className="rounded-xl bg-white/10 p-3 text-center">
                 <p className="font-display text-xl font-medium text-emerald-300 sm:text-2xl">
-                  {totalPosts}
+                  {avgRating}
                 </p>
                 <p className="mt-0.5 text-[10px] uppercase tracking-wider text-blue-100">
-                  Posts &amp; Videos
+                  Avg Rating
                 </p>
               </div>
             </div>
@@ -262,7 +280,7 @@ export default function ServiceCategoryPage({ category = 'student_loan' }) {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search verified ${cfg.title.toLowerCase()} by agency, city, service, or post topic...`}
+              placeholder={`Search ${cfg.title.toLowerCase()} by agency, city, or service...`}
               className="w-full bg-transparent text-xs text-[#0a0a0b] outline-none sm:text-sm"
             />
           </div>
@@ -295,7 +313,7 @@ export default function ServiceCategoryPage({ category = 'student_loan' }) {
               No matching verified specialists found
             </h2>
             <p className="mt-1 text-xs text-[#5d6270]">
-              Try clearing your search or filter, or check back as newly KYC-approved partners join.
+              Try clearing your search or filter, or check back as new specialists join.
             </p>
             <button
               type="button"
@@ -309,178 +327,16 @@ export default function ServiceCategoryPage({ category = 'student_loan' }) {
             </button>
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {filteredAgents.map((ag) => {
-              const postCount = (ag.posts || []).length;
-              const videoCount = (ag.workShowcaseVideos || []).length;
-              const latestPost = (ag.posts || [])[0];
-              const latestVideo = (ag.workShowcaseVideos || [])[0];
-              const cardBanner =
-                latestPost?.mediaType === 'image' && latestPost?.mediaUrl
-                  ? latestPost.mediaUrl
-                  : latestVideo?.videoUrl && !/\.(mp4|webm|mov)$/i.test(latestVideo.videoUrl)
-                  ? latestVideo.videoUrl
-                  : cfg.bannerImage;
-
-              return (
-                <article
-                  key={ag.id}
-                  className="storsee-card group flex flex-col justify-between overflow-hidden rounded-2xl transition duration-300 hover:-translate-y-1 hover:border-[#0847BA]/45 hover:shadow-xl"
-                >
-                  {/* Clickable Top Visual + Card Header -> Specialist Detail Page */}
-                  <div>
-                    <div
-                      onClick={() => navigate(`/specialists/${ag.id}`)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          navigate(`/specialists/${ag.id}`);
-                        }
-                      }}
-                      className="cursor-pointer"
-                    >
-                      <div className="relative h-44 overflow-hidden bg-slate-900">
-                        <img
-                          src={cardBanner}
-                          alt={ag.agency}
-                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#041438]/90 via-[#041438]/35 to-transparent" />
-
-                        <div className="absolute inset-x-3.5 top-3.5 flex items-center justify-between gap-2">
-                          <span className={`rounded-xl px-2.5 py-1 text-[10px] font-medium ring-1 ${cfg.pillBg}`}>
-                            5-Part KYC Verified • FREE
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded-xl bg-black/60 px-2.5 py-1 text-[11px] font-medium text-[#FE9203] backdrop-blur-md">
-                            <Star className="h-3 w-3 fill-[#FE9203]" /> {ag.rating}
-                          </span>
-                        </div>
-
-                        <div className="absolute bottom-3 left-3.5 right-3.5 flex items-end gap-3 text-white">
-                          <img
-                            src={ag.brandLogo || ag.avatar}
-                            alt={ag.agency}
-                            className="h-12 w-12 shrink-0 rounded-xl border-2 border-white/80 bg-white object-cover shadow-md"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1">
-                              <h2 className="truncate font-display text-base font-medium text-white">
-                                {ag.agency}
-                              </h2>
-                              <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-400" />
-                            </div>
-                            <p className="truncate text-xs text-blue-100">
-                              {ag.name} • {ag.experienceYears} yrs exp
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Card Body */}
-                      <div className="p-5 pb-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5d6270]">
-                          <span className="inline-flex items-center gap-1 truncate">
-                            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FE9203]" />
-                            <span className="truncate">{ag.officeAddress || 'Pan-India & Global Desk'}</span>
-                          </span>
-                          <span className="inline-flex items-center gap-1 font-medium text-[#0847BA]">
-                            <Users className="h-3.5 w-3.5" /> {ag.clientsHelped}+ helped
-                          </span>
-                        </div>
-
-                        {ag.brandTagline && (
-                          <p className="mt-3 rounded-xl border border-[#e7e8ec] bg-[#f8fafc] px-3 py-2 text-xs font-medium text-[#0a0a0b]">
-                            “{ag.brandTagline}”
-                          </p>
-                        )}
-
-                        <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-[#5d6270]">
-                          {ag.bio}
-                        </p>
-
-                        {/* Services Offered */}
-                        <div className="mt-3.5 flex flex-wrap gap-1.5">
-                          {(ag.servicesOffered || []).slice(0, 3).map((srv) => (
-                            <span
-                              key={srv}
-                              className="rounded-lg bg-[#eaf1ff] px-2.5 py-1 text-[10px] font-medium text-[#0847BA]"
-                            >
-                              {srv}
-                            </span>
-                          ))}
-                        </div>
-
-                        {/* Covered Countries With Actual Flags */}
-                        {(ag.countries || []).length > 0 && (
-                          <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-                            {(ag.countries || []).slice(0, 5).map((cid) => {
-                              const cObj = countryMap[cid];
-                              if (!cObj) return null;
-                              return (
-                                <span
-                                  key={cid}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-[#e7e8ec] bg-white px-2 py-0.5 text-[10px] text-[#3a3a42]"
-                                >
-                                  <CountryFlag country={cObj} size="xs" />
-                                  <span>{cObj.name}</span>
-                                </span>
-                              );
-                            })}
-                          </div>
-                        )}
-
-                        {/* Posts & Videos Activity Preview */}
-                        <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-[#e7e8ec] bg-[#f9fafc] px-3 py-2 text-[11px]">
-                          <span className="inline-flex items-center gap-1.5 font-medium text-[#0a0a0b]">
-                            <FileText className="h-3.5 w-3.5 text-[#0847BA]" />
-                            {postCount} Posts
-                          </span>
-                          <span className="text-[#cbd5e1]">•</span>
-                          <span className="inline-flex items-center gap-1.5 font-medium text-[#0a0a0b]">
-                            <Video className="h-3.5 w-3.5 text-[#FE9203]" />
-                            {videoCount} Videos
-                          </span>
-                          <span className="ml-auto inline-flex items-center gap-1 font-medium text-[#0847BA] group-hover:translate-x-0.5 transition">
-                            Open Details <ArrowRight className="h-3 w-3" />
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card Footer CTAs */}
-                  <div className="grid grid-cols-2 gap-2.5 border-t border-[#e7e8ec] bg-[#f9fafc] p-4">
-                    <Link
-                      to={`/specialists/${ag.id}`}
-                      className="btn-brand-blue inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium"
-                    >
-                      <span>View Profile</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        initiateWhatsAppConnection({
-                          customer: activeCustomer,
-                          agent: ag,
-                          country: { name: ag.officeAddress || 'India / Global' },
-                          packageInfo: { title: `${cfg.title} (Free Inquiry)`, price: 0 },
-                          initiator: 'customer',
-                          isFreeHomeConnect: true,
-                        })
-                      }
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#25D366] py-2.5 text-xs font-medium text-slate-950 shadow-sm transition hover:bg-[#20bd5a] cursor-pointer"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      <span>WhatsApp Free</span>
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
+          <div className="flex flex-col gap-4">
+            {filteredAgents.map((ag) => (
+              <AgentCard
+                key={ag.id}
+                agent={ag}
+                countries={countries}
+                fallbackBanner={cfg.bannerImage}
+                onOpen={openAgent}
+              />
+            ))}
           </div>
         )}
       </section>
@@ -496,7 +352,7 @@ export default function ServiceCategoryPage({ category = 'student_loan' }) {
               Are you a licensed {cfg.title.replace('Verified ', '').replace(/s$/, '')}?
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[#5d6270] sm:text-sm">
-              Register your agency, complete 5-part KYC, publish posts &amp; video case studies, and get displayed free to thousands of verified students and international travelers.
+              Already have a partner account? Sign in to manage your profile and customer inquiries.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -505,7 +361,7 @@ export default function ServiceCategoryPage({ category = 'student_loan' }) {
               className="btn-brand-orange inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs font-medium"
             >
               <Sparkles className="h-4 w-4" />
-              <span>Join Agent Portal</span>
+              <span>Agent sign in</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <Link

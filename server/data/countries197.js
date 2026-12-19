@@ -17,13 +17,13 @@ const FLAGSHIP_IMAGE_MAP = {
 };
 
 const REGION_DEFAULTS = {
-  Europe: { categories: ['Schengen / Visit', 'Student', 'Work'], processing: '2–5 Weeks', rate: '93%', price: 110 },
-  'North America': { categories: ['Student', 'Work', 'Tourist'], processing: '3–7 Weeks', rate: '94%', price: 135 },
-  'South America': { categories: ['Tourist', 'Digital Nomad', 'Work'], processing: '2–4 Weeks', rate: '95%', price: 95 },
-  Oceania: { categories: ['Student', 'Skilled Work', 'PR'], processing: '3–6 Weeks', rate: '94%', price: 140 },
-  'Middle East': { categories: ['Work', 'Residency', 'Tourist'], processing: '5–12 Days', rate: '97%', price: 105 },
-  Asia: { categories: ['Tourist', 'Work', 'Student'], processing: '1–4 Weeks', rate: '95%', price: 90 },
-  Africa: { categories: ['e-Visa', 'Business', 'Tourist'], processing: '5–15 Days', rate: '94%', price: 85 },
+  Europe: { categories: ['Schengen / Visit', 'Business', 'Transit', 'Student', 'Work'], processing: '2–5 Weeks', rate: '93%', price: 110 },
+  'North America': { categories: ['Tourist', 'Business', 'Transit', 'Student', 'Work'], processing: '3–7 Weeks', rate: '94%', price: 135 },
+  'South America': { categories: ['Tourist', 'Business', 'Transit', 'Digital Nomad', 'Work'], processing: '2–4 Weeks', rate: '95%', price: 95 },
+  Oceania: { categories: ['Tourist', 'Business', 'Transit', 'Student', 'Skilled Work', 'PR'], processing: '3–6 Weeks', rate: '94%', price: 140 },
+  'Middle East': { categories: ['Tourist', 'Business', 'Transit', 'Work', 'Residency'], processing: '5–12 Days', rate: '97%', price: 105 },
+  Asia: { categories: ['Tourist', 'Business', 'Transit', 'Work', 'Student'], processing: '1–4 Weeks', rate: '95%', price: 90 },
+  Africa: { categories: ['e-Visa', 'Tourist', 'Business', 'Transit'], processing: '5–15 Days', rate: '94%', price: 85 },
 };
 
 // [name, iso2, flag, region, city, taglineOverride]
@@ -266,7 +266,7 @@ export const ALL_195_COUNTRIES = RAW_195_COUNTRIES.map(([name, iso2, flag, regio
         category: defaults.categories[0],
         price: defaults.price,
         timeline: defaults.processing,
-        highlights: ['Document Audit', 'Embassy / e-Visa Filing', 'Direct Agent WhatsApp'],
+        highlights: ['Document Audit', 'Embassy / e-Visa Filing', 'In-app Agent Chat'],
       },
       {
         id: `${id}-pro`,

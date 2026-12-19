@@ -1,16 +1,18 @@
 import { Readable } from 'node:stream';
 import { Client } from 'basic-ftp';
+import { env, ftpConfigured } from './env.js';
 
-const FTP_CONFIG = {
-  host: process.env.FTP_HOST || '145.79.213.97',
-  user: process.env.FTP_USER || 'u541604210.asset.sunkarseekho.com',
-  password: process.env.FTP_PASSWORD || 'Aidges@1011',
-  secure: process.env.FTP_SECURE === 'true',
-};
-
-const FTP_ROOT = '/public_html';
-const SUBFOLDER_ROOT = 'visaigo';
-const BASE_URL = (process.env.FTP_BASE_URL || 'https://asset.sunkarseekho.com').replace(/\/+$/, '');
+function ftpConfig() {
+  if (!ftpConfigured()) {
+    throw new Error('FTP is not configured. Set FTP_HOST, FTP_USER, FTP_PASSWORD and FTP_BASE_URL.');
+  }
+  return {
+    host: env.ftp.host,
+    user: env.ftp.user,
+    password: env.ftp.password,
+    secure: env.ftp.secure,
+  };
+}
 
 function cleanSegment(val, fallback = 'media') {
   return (val || fallback).replace(/[^a-zA-Z0-9_-]/g, '');
@@ -24,13 +26,13 @@ export async function uploadBufferToFtp(buffer, originalName, folder = 'uploads'
     .replace(/[^a-zA-Z0-9_-]/g, '_')
     .slice(0, 48);
   const fileName = `${Date.now()}-${Math.round(Math.random() * 1e5)}-${baseName || 'file'}.${ext}`;
-  const remoteDir = `${FTP_ROOT}/${SUBFOLDER_ROOT}/${safeFolder}`;
+  const remoteDir = `${env.ftp.root}/${env.ftp.folder}/${safeFolder}`;
   const remotePath = `${remoteDir}/${fileName}`;
-  const publicUrl = `${BASE_URL}/${SUBFOLDER_ROOT}/${safeFolder}/${fileName}`;
+  const publicUrl = `${env.ftp.baseUrl}/${env.ftp.folder}/${safeFolder}/${fileName}`;
 
   const client = new Client(15000);
   try {
-    await client.access(FTP_CONFIG);
+    await client.access(ftpConfig());
     await client.ensureDir(remoteDir);
     await client.uploadFrom(Readable.from(buffer), remotePath);
     return { url: publicUrl, remotePath, fileName };
@@ -40,20 +42,19 @@ export async function uploadBufferToFtp(buffer, originalName, folder = 'uploads'
 }
 
 export async function deleteFromFtp(publicUrl) {
-  if (!publicUrl || !publicUrl.includes(SUBFOLDER_ROOT)) {
+  if (!publicUrl || !publicUrl.includes(env.ftp.folder)) {
     return { deleted: false, reason: 'Not a managed FTP URL' };
   }
 
-  // Extract path after BASE_URL or after "/visaigo/"
-  const idx = publicUrl.indexOf(`/${SUBFOLDER_ROOT}/`);
+  const idx = publicUrl.indexOf(`/${env.ftp.folder}/`);
   if (idx === -1) return { deleted: false, reason: 'Invalid FTP path' };
 
-  const relativePath = publicUrl.slice(idx); // e.g. /visaigo/uploads/123-logo.png
-  const remotePath = `${FTP_ROOT}${relativePath}`;
+  const relativePath = publicUrl.slice(idx);
+  const remotePath = `${env.ftp.root}${relativePath}`;
 
   const client = new Client(15000);
   try {
-    await client.access(FTP_CONFIG);
+    await client.access(ftpConfig());
     await client.remove(remotePath);
     return { deleted: true, remotePath };
   } catch (err) {
@@ -65,17 +66,17 @@ export async function deleteFromFtp(publicUrl) {
 
 export async function listFtpFolder(folder = 'uploads') {
   const safeFolder = cleanSegment(folder, 'uploads');
-  const remoteDir = `${FTP_ROOT}/${SUBFOLDER_ROOT}/${safeFolder}`;
+  const remoteDir = `${env.ftp.root}/${env.ftp.folder}/${safeFolder}`;
   const client = new Client(15000);
   try {
-    await client.access(FTP_CONFIG);
+    await client.access(ftpConfig());
     const items = await client.list(remoteDir).catch(() => []);
     return items
       .filter((i) => !i.isDirectory)
       .map((i) => ({
         name: i.name,
         size: i.size,
-        url: `${BASE_URL}/${SUBFOLDER_ROOT}/${safeFolder}/${i.name}`,
+        url: `${env.ftp.baseUrl}/${env.ftp.folder}/${safeFolder}/${i.name}`,
       }));
   } finally {
     client.close();

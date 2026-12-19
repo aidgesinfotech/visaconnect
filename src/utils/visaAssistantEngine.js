@@ -1,58 +1,33 @@
 export const PROMPT_CATEGORIES = [
   {
-    id: 'Student',
-    label: 'Student Visas',
-    prompts: [
-      'How do I plan a Canada SDS student visa?',
-      'What IELTS / PTE score is needed for UK & Australia?',
-      'How much Blocked Account is required for Germany student visa?',
-      'Can I get a student visa with a 2-year study gap?',
-      'How to write a strong Statement of Purpose (SOP)?',
-      'What is an I-20 and SEVIS fee for USA F-1 visa?',
-    ],
-  },
-  {
-    id: 'Work',
-    label: 'Work & PR',
-    prompts: [
-      'How does Germany Opportunity Card (Chancenkarte) work?',
-      'How to get a UK Skilled Worker visa & CoS?',
-      'How are Canada Express Entry CRS points calculated?',
-      'What are the requirements for Dubai 10-Year Golden Visa?',
-      'Tell me about Australia Subclass 189 & 190 PR',
-      'What is Singapore COMPASS Employment Pass?',
-    ],
-  },
-  {
-    id: 'Docs',
-    label: 'Docs & Funds',
-    prompts: [
-      'How much bank balance & ITR is needed for tourist visa?',
-      'What is the UK 28-day consecutive funds rule?',
-      'What documents are mandatory for Schengen visa?',
-      'How long should my passport be valid before applying?',
-      'Can my parents or relative sponsor my visa?',
-      'What is PCC and medical clearance for PR?',
-    ],
-  },
-  {
-    id: 'Refusal',
-    label: 'Refusal & Tips',
-    prompts: [
-      'Why do tourist visas get rejected & how to avoid refusal?',
-      'How to overcome USA B1/B2 or F-1 214(b) refusal?',
-      'Does a previous visa rejection affect future applications?',
-      'How early should I apply before my travel date?',
-    ],
-  },
-  {
     id: 'Platform',
-    label: 'VISAIGO Help',
+    label: 'How VISAIGO works',
     prompts: [
-      'How do I verify my passport & talk to a specialist on WhatsApp?',
-      'How can an agent register, verify KYC, and buy a subscription?',
-      'Compare Canada vs UK vs Germany for Indian students',
-      'What is 24-hour Country Access & consultation pricing?',
+      'How does VISAIGO work?',
+      'How do I unlock agents for a country?',
+      'Does VISAIGO provide visas?',
+      'How do I verify my passport & start chat?',
+      'What happens after I pay the country pass?',
+    ],
+  },
+  {
+    id: 'Destinations',
+    label: 'Destinations',
+    prompts: [
+      'How do I choose a destination on VISAIGO?',
+      'Compare Canada vs UK vs Germany on the platform',
+      'What do I get after unlocking a country?',
+      'Are agents verified on VISAIGO?',
+    ],
+  },
+  {
+    id: 'Account',
+    label: 'Account & pass',
+    prompts: [
+      'How can an agent register on VISAIGO?',
+      'What is the country pass used for?',
+      'Is chat available without a country pass?',
+      'Where do I manage my unlocked countries?',
     ],
   },
 ];
@@ -60,293 +35,236 @@ export const PROMPT_CATEGORIES = [
 export const ALL_DEFAULT_PROMPTS = PROMPT_CATEGORIES.flatMap((c) => c.prompts);
 
 export function generateVisaAnswer(rawQuestion, countries = []) {
+  const reply = buildLocalVisaAnswer(rawQuestion, countries);
+  return { ...reply, confidence: reply.confidence || 'high' };
+}
+
+function buildLocalVisaAnswer(rawQuestion, countries = []) {
   const q = rawQuestion.trim().toLowerCase();
   const isHindiMood =
     /kitn|kais|kya|chahi|batao|btana|karu|milega|paisa|kharcha|lagta|kab|kaun|bhai|yaar|madad/.test(
       q
     );
 
-  // 1. Greetings
   if (/^(hi|hello|hey|namaste|salam|hii+|hola|good morning|good evening)\b/.test(q)) {
     return {
       text: isHindiMood
-        ? 'Namaste! Main VISAIGO AI Immigration Assistant hoon. Aap kisi bhi country (Canada, UK, Australia, Germany, USA, Dubai, Schengen) ke Student, Work, PR ya Tourist visa, fees, documents, ya IELTS ke baare me pooch sakte hain!'
-        : 'Hello! I’m your VISAIGO AI Immigration Assistant. Ask me anything about Tourist, Student, Work, or PR visas across 12 countries—including fees, bank funds, IELTS scores, SOP tips, gap cases, or connecting with a specialist on WhatsApp.',
+        ? 'Namaste! Main VISAIGO assistant hoon. Hum visa provide nahi karte — aap country select karke pass pay karo, phir trusted verified agents se in-app chat kar sakte ho.'
+        : 'Hello! I’m the VISAIGO assistant. We don’t sell visas — select a country, pay the country pass, and connect with trusted verified agents inside the app.',
       highlights: [
-        '12 supported countries with real checklists',
-        'Student, Work Permit, PR & Golden Visa guidance',
-        'Tap any quick prompt below to explore',
+        'Marketplace for verified agents',
+        'Country pass unlocks that destination’s agents',
+        'Chat stays inside VISAIGO',
       ],
       followUps: [
-        'Compare Canada vs UK vs Germany for Indian students',
-        'How much bank balance & ITR is needed for tourist visa?',
-        'How do I verify my passport & talk to a specialist on WhatsApp?',
+        'How does VISAIGO work?',
+        'How do I unlock agents for a country?',
+        'Does VISAIGO provide visas?',
       ],
     };
   }
 
-  // 2. Country comparison
-  if (q.includes('compare') || q.includes('vs') || q.includes('best country')) {
+  if (q.includes('provide visa') || q.includes('issue visa') || q.includes('visa fee') || q.includes('embassy fee') || q.includes('consultation package') || q.includes('package price') || q.includes('kitni fee') || q.includes('kitna paisa visa')) {
     return {
-      text: 'Here is a crisp comparison of top destinations:\n\n• 🇨🇦 Canada: Best for PR pathways (PGWP up to 3 yrs + Express Entry). Avg study processing: 6–10 weeks.\n• 🇬🇧 United Kingdom: Fast 3–6 week visa, 1-year Master’s degrees, 2-year Graduate Route post-study.\n• 🇩🇪 Germany: Low/zero public university tuition + 12-month Opportunity Card (Chancenkarte) for job seekers.\n• 🇦🇺 Australia: High post-study work rights (2–4 yrs) and Subclass 189/190 points-based PR.',
+      text: 'VISAIGO does not provide visas and does not list visa/embassy fees or agent consultation prices in our information.\n\nOur flow is simple:\n1. Select a country\n2. Pay the country pass (platform fee)\n3. Unlock trusted, verified agents for that country\n4. Chat with them in-app while the pass is active\n\nAny visa fees or service quotes come from the agent you choose — not from VISAIGO.',
       highlights: [
-        'Fastest turnaround: UAE (5–14 days) & UK (3–6 weeks)',
-        'Lowest tuition: Germany public universities (€11,904 blocked account)',
-        'Strongest PR track: Canada & Australia',
+        'No visa selling on VISAIGO',
+        'Pass fee unlocks agents only',
+        'Ask agents directly after unlock',
       ],
-      countryId: 'canada',
-      countryName: 'Canada',
+      portalLink: { to: '/destinations', label: 'Select a country →' },
       followUps: [
-        'How do I plan a Canada SDS student visa?',
-        'How does Germany Opportunity Card (Chancenkarte) work?',
-        'Tell me about Australia Subclass 189 & 190 PR',
+        'How do I unlock agents for a country?',
+        'What happens after I pay the country pass?',
+        'Are agents verified on VISAIGO?',
       ],
     };
   }
 
-  // 3. Agent / Subscription / Platform flows
   if (
-    q.includes('agent') &&
-    (q.includes('register') || q.includes('kyc') || q.includes('subscription') || q.includes('banu') || q.includes('join'))
+    q.includes('how does visaigo')
+    || q.includes('how visaigo')
+    || q.includes('platform')
+    || q.includes('kaise kaam')
+    || q.includes('how it works')
   ) {
     return {
-      text: 'Advisors can join VISAIGO via our Partner portal URL:\n1. Open your Partner onboarding URL directly.\n2. Upload your regulatory license (RCIC, MARA, OISC, etc.), company registration, and Gov ID.\n3. Pass KYC verification.\n4. Activate the mandatory ₹5,000/month Verified Agent Plan to receive country-matched 24h-pass client leads on WhatsApp.',
+      text: 'VISAIGO is an agent marketplace:\n1. Create your customer account\n2. Verify your passport (optional but recommended)\n3. Select a destination country\n4. Pay the country pass to unlock that country’s trusted verified agents\n5. Open agent profiles and chat inside VISAIGO while the pass is active\n\nWe are not a visa provider and we don’t publish visa fees.',
       highlights: [
-        '100% country-matched client leads',
-        'Mandatory ₹5,000/mo Partner Plan',
-        'Direct WhatsApp CRM handoffs',
+        'Select country → pay pass → meet agents',
+        'Independent verified partners',
+        'In-app chat only after unlock',
       ],
+      portalLink: { to: '/#how-it-works', label: 'See how it works →' },
       followUps: [
-        'How do I verify my passport & talk to a specialist on WhatsApp?',
-        'What is 24-hour Country Access & consultation pricing?',
+        'How do I unlock agents for a country?',
+        'Does VISAIGO provide visas?',
+        'Where do I manage my unlocked countries?',
       ],
     };
   }
 
-  // 4. Customer Passport / WhatsApp Connect / Pricing
+  if (q.includes('provide') && q.includes('visa')) {
+    return {
+      text: 'No — VISAIGO does not provide or process visas. We connect customers with trusted verified agents after you select a country and pay the platform country pass.',
+      highlights: ['Marketplace only', 'Agents are independent', 'Pass unlocks chat access'],
+      portalLink: { to: '/destinations', label: 'Browse destinations →' },
+      followUps: ['How do I unlock agents for a country?', 'Are agents verified on VISAIGO?'],
+    };
+  }
+
   if (
-    q.includes('whatsapp') ||
-    q.includes('passport verify') ||
-    q.includes('verify my passport') ||
-    q.includes('country access') ||
-    q.includes('499')
+    q.includes('unlock')
+    || q.includes('country pass')
+    || q.includes('pay')
+    || q.includes('amount')
+    || q.includes('pass')
   ) {
     return {
-      text: 'Connecting with a verified country specialist takes under 2 minutes:\n1. Sign in or register in the Customer Portal.\n2. Upload your passport bio-page to unlock your Verified Traveler badge.\n3. Open your destination page, review packages, or activate your Country Access Pass.\n4. Tap "Connect with Agent on WhatsApp" — your verified status & package details pre-fill automatically!',
+      text: 'To meet agents for a destination:\n1. Open Destinations (or Customer dashboard)\n2. Select your country\n3. Pay the country pass for that country\n4. You’ll see trusted verified agents listed for that destination and can chat in-app while the pass is active\n\nThe pass is a platform access fee — not a visa fee.',
       highlights: [
-        'Zero-leakage pre-verified inquiry format',
-        'Instant direct WhatsApp handoff via wa.me',
-        'Verified specialists across 195 countries',
+        'One country unlock at a time per pass purchase',
+        'Agents appear only after payment',
+        'Pass expires automatically and can be renewed',
       ],
-      portalLink: { to: '/customer', label: 'Open Customer Portal →' },
+      portalLink: { to: '/customer', label: 'Open customer dashboard →' },
       followUps: [
-        'How long should my passport be valid before applying?',
-        'How do I plan a Canada SDS student visa?',
+        'What happens after I pay the country pass?',
+        'Is chat available without a country pass?',
+        'How do I verify my passport & start chat?',
       ],
     };
   }
 
-  // 5. Study Gap / Refusal / 214(b) / Rejection
   if (
-    q.includes('gap') ||
-    q.includes('refusal') ||
-    q.includes('reject') ||
-    q.includes('214(b)') ||
-    q.includes('214b') ||
-    q.includes('denied')
+    q.includes('passport verify')
+    || q.includes('verify my passport')
+    || q.includes('chat')
+    || q.includes('specialist')
+    || q.includes('agent')
   ) {
     return {
-      text: 'Study gaps and past visa refusals can be overcome with strong documentation:\n• Study Gap: Account for every month after your last degree with genuine work experience letters, salary slips, internships, or skill certifications, clearly explained in your SOP.\n• 214(b) / Refusal Fix: Order GCMS notes (for Canada) or review refusal grounds—usually weak home-country ties, unclear funding source, or mismatched course choice. Never hide prior refusals on new forms.',
+      text: 'Connecting with verified agents:\n1. Sign in to the Customer Portal\n2. Verify your passport for a Verified Traveler badge\n3. Select a country and pay the country pass\n4. Browse unlocked agent profiles and tap Open chat\n\nVISAIGO does not share agent phone/WhatsApp in public info — chat stays inside the app after unlock.',
       highlights: [
-        'Always declare previous refusals honestly',
-        'Attach verifiable tax returns & employment proof',
-        'Rework SOP / Cover Letter with a licensed specialist',
+        'Verified Traveler badge helps agents trust you',
+        'Agents unlock only after country pass',
+        'Messaging stays on VISAIGO',
       ],
-      countryId: 'canada',
-      countryName: 'Canada',
+      portalLink: { to: '/customer', label: 'Go to Customer Portal →' },
       followUps: [
-        'How to write a strong Statement of Purpose (SOP)?',
-        'How much bank balance & ITR is needed for tourist visa?',
+        'How do I unlock agents for a country?',
+        'Are agents verified on VISAIGO?',
+        'Does VISAIGO provide visas?',
       ],
     };
   }
 
-  // 6. SOP / Statement of Purpose
-  if (q.includes('sop') || q.includes('statement of purpose') || q.includes('cover letter')) {
+  if (q.includes('agent register') || q.includes('join as agent') || q.includes('partner') || q.includes('kyc') || q.includes('subscription')) {
     return {
-      text: 'A winning Statement of Purpose (SOP) / Visa Cover Letter follows 5 crisp sections:\n1. Introduction & exact program/travel purpose\n2. Academic & career progression (why this course/role now)\n3. Why this specific university/country over home options\n4. Clear financial breakdown (tuition + living coverage)\n5. Post-study career roadmap & strong ties back home.',
+      text: 'Agents join VISAIGO through Partner onboarding:\n1. Open the agent registration flow\n2. Submit license / KYC documents\n3. Activate the relevant agent membership plan\n4. Get matched with customers who unlock your country with a pass\n\nCustomers never see agent contact details until they unlock and chat in-app.',
       highlights: [
-        'Keep length crisp: 800–1,100 words (1.5–2 pages)',
-        'Avoid generic templates—cite exact modules & career ROI',
-        'VISAIGO advisors review & polish your SOP 1-on-1',
+        'KYC-verified partners only',
+        'Country-matched customer chats',
+        'No public agent phone listings',
       ],
-      followUps: [
-        'Can I get a student visa with a 2-year study gap?',
-        'What IELTS / PTE score is needed for UK & Australia?',
-      ],
+      portalLink: { to: '/join-as-agent', label: 'Join as an agent →' },
+      followUps: ['How does VISAIGO work?', 'Are agents verified on VISAIGO?'],
     };
   }
 
-  // 7. IELTS / PTE / English Language
-  if (q.includes('ielts') || q.includes('pte') || q.includes('toefl') || q.includes('english')) {
+  if (q.includes('verified') || q.includes('trusted') || q.includes('safe')) {
     return {
-      text: 'Typical minimum English test benchmarks:\n• 🇨🇦 Canada Study (SDS): IELTS Academic 6.0 overall (no band < 6.0) or PTE Core/Academic equivalent.\n• 🇬🇧 UK Student / Skilled Worker: IELTS UKVI 6.0–6.5 for degrees (B1/B2 CEFR for Skilled Worker).\n• 🇦🇺 Australia Subclass 500: IELTS 6.0 overall (5.5+ with ELICOS).\n• Note: Medium of Instruction (MOI) waivers exist for some UK/German programs.',
-      highlights: [
-        'Always check if UKVI-approved IELTS is required',
-        'Scorecards are valid for 2 years from test date',
-      ],
-      countryId: 'united-kingdom',
-      countryName: 'United Kingdom',
-      followUps: [
-        'What is the UK 28-day consecutive funds rule?',
-        'How do I plan a Canada SDS student visa?',
-      ],
+      text: 'Agents on VISAIGO go through partner verification before they appear for unlocked customers. After you select a country and pay the pass, you only see trusted verified agents for that destination — then you choose who to chat with.',
+      highlights: ['Verified partner profiles', 'Unlock-first access', 'You choose which agent to message'],
+      followUps: ['How do I unlock agents for a country?', 'How does VISAIGO work?'],
     };
   }
 
-  // 8. Funds / Bank Balance / 28-day rule / Blocked Account / Sponsor / ITR
-  if (
-    q.includes('bank') ||
-    q.includes('fund') ||
-    q.includes('28-day') ||
-    q.includes('28 day') ||
-    q.includes('blocked account') ||
-    q.includes('sponsor') ||
-    q.includes('itr') ||
-    q.includes('financial')
-  ) {
+  if (q.includes('compare') || q.includes('vs') || q.includes('best country') || q.includes('choose a destination')) {
+    const names = (countries || []).slice(0, 6).map((c) => c.name).filter(Boolean);
     return {
-      text: 'Financial proof rules vary by country:\n• 🇩🇪 Germany Student / Chancenkarte: Blocked Account (Sperrkonto) with €11,904/year (~€992/month) via Expatrio or Coracle.\n• 🇬🇧 UK 28-Day Rule: Tuition balance + living funds (£1,483/mo London or £1,136/mo outside) must sit untouched in your/parent’s account for 28 consecutive days before applying.\n• 🇨🇦 Canada: First-year tuition paid + CAD $20,635 GIC / liquid funds.\n• ✈️ Tourist / Schengen: 6-month stamped bank statements + 3 yrs ITR showing stable income (avoid sudden large cash deposits).',
+      text: `On VISAIGO, destinations are entry points to agents — not visa packages.\n\nPick the country you need support for${names.length ? ` (for example ${names.join(', ')})` : ''}, pay the country pass, and unlock trusted verified agents for that country. Compare agent profiles after unlock, then chat in-app.`,
       highlights: [
-        'Avoid unexplained lump-sum deposits right before filing',
-        'Parents can sponsor with Affidavit of Support + ITR + ID',
+        'Choose country by your goal',
+        'Pay pass to unlock agents',
+        'No visa fee lists on VISAIGO',
       ],
-      countryId: 'germany',
-      countryName: 'Germany',
+      portalLink: { to: '/destinations', label: 'Browse destinations →' },
       followUps: [
-        'How does Germany Opportunity Card (Chancenkarte) work?',
-        'What documents are mandatory for Schengen visa?',
+        'How do I unlock agents for a country?',
+        'What happens after I pay the country pass?',
       ],
     };
   }
 
-  // 9. Passport Validity / PCC / Medical
-  if (q.includes('passport') || q.includes('pcc') || q.includes('medical') || q.includes('valid')) {
-    return {
-      text: 'Standard travel & clearance document rules:\n• Passport Validity: Must be valid at least 6 months beyond your planned return date (or full course duration where advised) with at least 2 blank pages.\n• Police Clearance (PCC): Required for PR/Residency & most long-stay work visas from every country lived in for 6+ months since age 18.\n• Medicals: Upfront panel physician exams apply to Canada, Australia, and New Zealand long-stay categories.',
-      highlights: [
-        'Check passport expiry before paying embassy fees',
-        'Name spelling must match degrees & bank accounts',
-      ],
-      portalLink: { to: '/customer', label: 'Run Passport Check →' },
-      followUps: [
-        'How early should I apply before my travel date?',
-        'What documents are mandatory for Schengen visa?',
-      ],
-    };
-  }
-
-  // 10. Specific Country Match from mockData
-  const matchedCountry = countries.find(
+  const matchedCountry = (countries || []).find(
     (c) =>
-      q.includes(c.name.toLowerCase()) ||
-      q.includes(c.city.toLowerCase()) ||
-      (c.id === 'united-kingdom' && (q.includes('uk') || q.includes('britain'))) ||
-      (c.id === 'united-states' && (q.includes('usa') || q.includes('america') || q.includes('f-1') || q.includes('i-20') || q.includes('sevis'))) ||
-      (c.id === 'uae' && (q.includes('dubai') || q.includes('golden visa')))
+      q.includes(String(c.name || '').toLowerCase())
+      || q.includes(String(c.city || '').toLowerCase())
+      || (c.id === 'united-kingdom' && (q.includes('uk') || q.includes('britain')))
+      || (c.id === 'united-states' && (q.includes('usa') || q.includes('america')))
+      || (c.id === 'uae' && q.includes('dubai'))
   );
 
   if (matchedCountry) {
     return {
-      text: `${matchedCountry.name} (${matchedCountry.city}) Visa Brief:\n\n${matchedCountry.summary}\n\n• Visa Categories: ${matchedCountry.visaCategories.join(', ')}\n• Avg Processing Time: ${matchedCountry.avgProcessing}\n• Historical Readiness: ${matchedCountry.approvalRate}\n• Key Requirements: ${matchedCountry.generalRequirements.join(' • ')}\n• Consultation Packages start from $${matchedCountry.startingPrice}.`,
-      highlights: matchedCountry.packages.map((p) => `${p.title}: $${p.price} (${p.timeline})`),
+      text: `${matchedCountry.name} on VISAIGO:\n\nSelect ${matchedCountry.name}, pay the country pass, and unlock trusted verified agents who cover this destination. Chat with them inside VISAIGO while your pass is active.\n\nWe don’t publish visa fees or agent contact details in public information.`,
+      highlights: [
+        'Country select → pay → agents',
+        'Verified partners only after unlock',
+        'In-app chat',
+      ],
       countryId: matchedCountry.id,
       countryName: matchedCountry.name,
+      portalLink: { to: `/customer/country/${matchedCountry.id}`, label: `Open ${matchedCountry.name} →` },
       followUps: [
-        `How do I verify my passport & talk to a specialist on WhatsApp?`,
-        'Compare Canada vs UK vs Germany for Indian students',
+        'How do I unlock agents for a country?',
+        'Does VISAIGO provide visas?',
       ],
     };
   }
 
-  // 11. Schengen / Europe
-  if (q.includes('schengen') || q.includes('europe')) {
+  if (
+    q.includes('bank')
+    || q.includes('fund')
+    || q.includes('ielts')
+    || q.includes('sop')
+    || q.includes('document')
+    || q.includes('requirement')
+    || q.includes('tourist')
+    || q.includes('student')
+    || q.includes('work')
+    || q.includes('pr')
+  ) {
     return {
-      text: 'For a Schengen Tourist or Business Visa (France, Germany, Switzerland, etc.):\n• Passport valid 3+ months past Schengen departure\n• €30,000 minimum Schengen travel medical insurance\n• Day-by-day itinerary, hotel & flight reservations\n• 6-month bank statements, 3-yr ITR, and employer NOC / leave letter.',
+      text: 'VISAIGO doesn’t publish visa fees, document amounts, or filing rules as product information.\n\nSelect your country, pay the country pass, and ask a trusted verified agent in chat — they’ll guide you based on your case.',
+      confidence: 'low',
       highlights: [
-        'Apply at the embassy of your longest stay country',
-        'Processing typically takes 10–21 calendar days',
+        'Ask agents after unlock',
+        'No public visa fee lists',
+        'Platform = connect with agents',
       ],
-      countryId: 'france',
-      countryName: 'France (Schengen)',
+      portalLink: { to: '/destinations', label: 'Select a country →' },
       followUps: [
-        'How early should I apply before my travel date?',
-        'Why do tourist visas get rejected & how to avoid refusal?',
+        'How do I unlock agents for a country?',
+        'How does VISAIGO work?',
       ],
     };
   }
 
-  // 12. Student / Work / PR / Tourist broad fallback
-  if (q.includes('student') || q.includes('study')) {
-    return {
-      text: 'For a Student Visa, your core dossier needs:\n1. Unconditional Offer Letter (LOA / CAS / I-20 / CoE)\n2. First-year tuition & living funds (GIC, Blocked Account, or education loan)\n3. Academic transcripts & IELTS/TOEFL/PTE score\n4. Statement of Purpose (SOP) & passport.',
-      highlights: [
-        'Top study hubs: Canada, UK, Australia, Germany, USA',
-        'Apply 3–4 months prior to intake start',
-      ],
-      countryId: 'canada',
-      countryName: 'Canada',
-      followUps: [
-        'How to write a strong Statement of Purpose (SOP)?',
-        'Can I get a student visa with a 2-year study gap?',
-      ],
-    };
-  }
-
-  if (q.includes('work') || q.includes('pr') || q.includes('residency') || q.includes('job') || q.includes('spouse') || q.includes('dependent')) {
-    return {
-      text: 'For Work Permits, Skilled Migration (PR), and Dependant Visas:\n• Employer-sponsored routes (UK CoS, Canada LMIA, Singapore COMPASS EP) require a valid job contract & salary threshold match.\n• Independent / Points routes (Germany Chancenkarte, Canada Express Entry, Australia 189/190) score age, degree equivalency (ECA/Anabin), work experience, and language test results.\n• Spouses & children can normally be bundled as dependants on long-term work and PR files.',
-      highlights: [
-        'Prepare reference letters on company letterhead with duties & salary',
-        'Verify degree equivalency early (WES / Anabin)',
-      ],
-      countryId: 'germany',
-      countryName: 'Germany',
-      followUps: [
-        'How does Germany Opportunity Card (Chancenkarte) work?',
-        'How to get a UK Skilled Worker visa & CoS?',
-      ],
-    };
-  }
-
-  if (q.includes('tourist') || q.includes('visitor') || q.includes('when') || q.includes('early') || q.includes('time') || q.includes('fees') || q.includes('cost')) {
-    return {
-      text: 'Timeline & Visitor Planning Rules:\n• Apply 4–8 weeks before travel for Tourist/Schengen visas, and 3–5 months ahead for Student or Work visas.\n• Consultation packages on VISAIGO start from $189–$259 for Tourist/Visitor files and $329–$649 for Student, Work, and Residency roadmaps (excluding official embassy fees).',
-      highlights: [
-        'Strong home ties + clean 6-month bank flow = high approval',
-        'Check exact country timelines in our Destinations directory',
-      ],
-      portalLink: { to: '/destinations', label: 'Browse All 195 Destinations →' },
-      followUps: [
-        'Why do tourist visas get rejected & how to avoid refusal?',
-        'How much bank balance & ITR is needed for tourist visa?',
-      ],
-    };
-  }
-
-  // 13. Smart Universal Fallback (always helpful, never dead-end!)
   return {
-    text: `Here is how VISAIGO can help with "${rawQuestion.trim()}":\n\nEvery immigration case depends on your destination, visa purpose (Tourist, Student, Work, or Residency), financial proof, and passport validity. Tell me the specific country name (e.g., Canada, UK, Germany, Australia, USA, Dubai) or pick one of the popular topics below—or connect directly with a licensed specialist on WhatsApp!`,
+    confidence: 'low',
+    text: `VISAIGO can help with "${rawQuestion.trim()}" by connecting you to the right agents:\n\n1. Select a country\n2. Pay the country pass\n3. Unlock trusted verified agents\n4. Chat in-app\n\nWe don’t provide visas or list visa fees publicly.`,
     highlights: [
-      'Ask about any of 195 countries by name',
-      'Ask about bank funds, IELTS, study gaps, or PR points',
-      'Verify passport in Customer Portal for 1-on-1 WhatsApp advice',
+      'Marketplace for verified agents',
+      'Country pass unlocks access',
+      'Guidance happens in agent chat',
     ],
-    portalLink: { to: '/destinations', label: 'Explore 195 Countries →' },
+    portalLink: { to: '/destinations', label: 'Select a country →' },
     followUps: [
-      'Compare Canada vs UK vs Germany for Indian students',
-      'How do I verify my passport & talk to a specialist on WhatsApp?',
-      'Why do tourist visas get rejected & how to avoid refusal?',
+      'How does VISAIGO work?',
+      'How do I unlock agents for a country?',
+      'Does VISAIGO provide visas?',
     ],
   };
 }

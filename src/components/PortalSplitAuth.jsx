@@ -1,5 +1,6 @@
 import React from 'react';
-import { LogIn, ShieldCheck, UserPlus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, LogIn, ShieldCheck, UserPlus } from 'lucide-react';
 
 export default function PortalSplitAuth({
   eyebrow,
@@ -13,6 +14,8 @@ export default function PortalSplitAuth({
   tabs = null, // optional [{ id, label, icon }]
   activeTab,
   onTabChange,
+  backTo = null,
+  backLabel = 'Back to website',
   children,
 }) {
   return (
@@ -60,6 +63,17 @@ export default function PortalSplitAuth({
       {/* RIGHT PURE WHITE AUTH FORM COLUMN */}
       <div className="flex items-center justify-center bg-white px-3 py-8 sm:px-10 lg:px-14">
         <div className="w-full max-w-[400px]">
+          {backTo ? (
+            <div className="mb-5 flex justify-start lg:justify-end">
+              <Link
+                to={backTo}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#f4f7fb] px-3.5 py-2 text-xs font-semibold text-[#0847BA] ring-1 ring-[#e3ebf7] transition hover:bg-[#edf4ff]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                {backLabel}
+              </Link>
+            </div>
+          ) : null}
           <div className="text-center">
             <h2 className="font-display text-2xl font-medium tracking-tight text-[#0a0a0b] sm:text-[30px]">
               {formTitle}

@@ -1,0 +1,105 @@
+.specialist-background {
+  opacity: .2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .specialist-float {
+    animation: specialist-icon-float 7s ease-in-out infinite alternate;
+  }
+
+  .specialist-float:nth-child(even) {
+    animation-delay: -3s;
+  }
+
+  @keyframes specialist-icon-float {
+    from { translate: 0 0; }
+    to { translate: 0 -10px; }
+  }
+}
+
+.specialist-slider {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 4px 4px 12px;
+  scroll-padding-inline: 4px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.specialist-slider::-webkit-scrollbar {
+  display: none;
+}
+
+@media (pointer: fine) {
+  .specialist-slider {
+    cursor: grab;
+    user-select: none;
+  }
+}
+
+.specialist-slider[data-dragging="true"],
+.specialist-slider[data-dragging="true"] a {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+
+@media (min-width: 640px) {
+  .specialist-slider {
+    grid-auto-columns: calc((100% - 16px) / 2);
+  }
+}
+
+@media (min-width: 1024px) {
+  .specialist-slider {
+    grid-auto-columns: calc((100% - 32px) / 3);
+  }
+
+  .specialist-slider .specialist-card {
+    scale: .94;
+  }
+
+  .specialist-slider .specialist-card[data-centered="true"] {
+    scale: 1;
+    border-color: #bfd2ed;
+  }
+}
+
+.specialist-card {
+  border: 1px solid #e0e9f5;
+  background: #fff;
+  box-shadow: inset 0 1px 1px #fff, inset 0 -2px 5px rgb(11 53 108 / 4%), 0 4px 9px rgb(11 53 108 / 6%);
+  transition: scale 360ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .specialist-card {
+    transition: none;
+  }
+}
+
+.specialist-card:focus-within,
+.specialist-card:hover {
+  border-color: #b4cbed;
+  box-shadow: inset 0 1px 1px #fff, inset 0 -2px 5px rgb(11 53 108 / 5%), 0 6px 12px rgb(11 53 108 / 8%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .specialist-card[data-revealed="true"] {
+    animation: specialist-card-enter 500ms cubic-bezier(.2, .7, .25, 1) both;
+  }
+
+  @keyframes specialist-card-enter {
+    from {
+      opacity: .58;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
